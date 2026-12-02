@@ -4,7 +4,8 @@
 Everything here is inert unless `/etc/omamobile/modem-probe.enable` exists.
 Default in the package: **off** (no `/etc/omamobile/modem-probe.enable`).
 Owners who opt in need their own firmware under `/lib/firmware` and their
-own EFS copies (never shipped). On a kernel without an enabled IPA DT node
+own EFS copies (never shipped). On a kernel without an enabled IPA DT node,
+or one not listed in the optional `/etc/omamobile/modem-kernels` allowlist,
 `omamobile-modem-efs` exits without touching the copies, so rmtfs and the MPSS
 are never started and a rollback stays safe even with the flag on.
 
@@ -26,8 +27,33 @@ are never started and a rollback stays safe even with the flag on.
 6. `omamobile-modem-online.service` provisions SIM slot 1 if needed, goes
    online, waits for registration.
 7. ModemManager (drop-in `ModemManager-omamobile.conf`) and the NM profile
-   `omamobile-cellular.nmconnection` (APN `internet`, metric 700) bring up
-   data on `rmnet_ipa0` / `qmapmux0.0`.
+   `omamobile-cellular.nmconnection` (APN `internet`) bring up data on
+   `rmnet_ipa0` / `qmapmux0.0`. The IPA net port replaces the old tun
+   stand-in (`omamobile-mm-netport`), which `./install` removes.
+
+## Wi-Fi first, cellular fallback
+
+The cellular profile stays connected next to Wi-Fi:
+
+| | Wi-Fi | cellular |
+|---|---|---|
+| IPv4 default route metric | 600 | 700 (never-default off) |
+| IPv6 default route | as DHCP/RA gives | none (never-default) |
+| DNS priority | 100 | 200 |
+
+With both up, routes and DNS use Wi-Fi; when Wi-Fi drops, the cellular
+IPv4 default route and its DNS take over without a reconnect, and Wi-Fi
+wins again when it returns. `never-default` on IPv4 would keep traffic off
+cellular even with no Wi-Fi, so it is off there.
+
+## Kernel allowlist
+
+`/etc/omamobile/modem-kernels` (optional, not installed): one shell glob per
+line, matched against `uname -r`. When the file exists, `efs-prepare` and
+`start` refuse on any other kernel. Use it when a fallback slot runs a
+kernel whose IPA driver lacks the SM8750 modem QMI/uC/SMEM handling, e.g.
+
+    *-omamobile-ipa*
 
 ## EFS restore (no blobs in git)
 
@@ -68,17 +94,16 @@ path used when the opt-in flag is present.
 ## Install
 
 Copy this directory to the phone and run `./install` as root. It expects
-`rmtfs` and `tqftpserv` (linux-msm), the in-tree `rmtfs_mem` module for the
-running kernel, and the firmware + EFS copies above.
+`rmtfs` and `tqftpserv` (linux-msm), and the firmware + EFS copies above;
+the modules come from the kernel that will run the modem.
 
 Turn on: `touch /etc/omamobile/modem-probe.enable`, then reboot. Turn off:
 remove the flag and reboot.
 
 ## Modules path on a stock modules-push install
 
-`omamobile-modem` (and the Bluetooth helper) currently look for out-of-tree
-modules under `/usr/lib/modules/$(uname -r).held/` and
-`/usr/local/lib/omamobile/…`. A kernel installed by `modules-push` has
-neither path — the scripts fail safely (no load) until the package installs
-those modules next to the running release. Until then, treat modem/BT bring-up
-on a pure `modules-push` tree as manual.
+`omamobile-modem` loads `ipa`, `rmnet` and `rmtfs_mem` with `modprobe`
+from the running release's tree (`modules-push`), and falls back to the
+6.16 paths (`/usr/lib/modules/<release>.held/`,
+`/usr/local/lib/omamobile/modem/qcom_rmtfs_mem.ko`). Without any of them
+it refuses to start the modem.

@@ -11,19 +11,44 @@ EFS=/var/lib/omamobile/modem-efs
 SNAPS=/var/lib/omamobile/efs-snapshots   # automatic, rotated (auto-*)
 GOODDIR=/var/lib/omamobile/efs-good      # named good sets, never rotated or deleted here
 GOODCONF=/etc/omamobile/modem-efs-good   # one line: name of the good set under $GOODDIR
+KERNELS=/etc/omamobile/modem-kernels     # optional: uname -r globs allowed to start the modem
 KEEP=${OMAMOBILE_EFS_KEEP:-12}
 FILES="modem_fs1 modem_fs2 modem_fsc modem_fsg oem_dycnvbk oem_stanvbk"
 QMI="qmicli -p -d qrtr://0"
+kernel_ok() {
+	# Optional allowlist: one shell glob per line matched against uname -r.
+	# No file: every kernel with an enabled IPA node may start the modem.
+	# With it, a fallback kernel without the IPA/QMI fixes stays modem-off
+	# even with the flag present.
+	local r p
+	[ -r "$KERNELS" ] || return 0
+	r=$(uname -r)
+	while read -r p; do
+		case "$p" in ''|'#'*) continue ;; esac
+		# shellcheck disable=SC2254
+		case "$r" in $p) return 0 ;; esac
+	done < "$KERNELS"
+	log "$r is not in $KERNELS"
+	return 1
+}
+load_mod() {
+	# $1: module name; $2: legacy .ko path (6.16 .held tree). modprobe first
+	# (a modules-push tree has modules.dep and no .held), then the old path.
+	grep -q "^$1 " /proc/modules && return 0
+	modprobe -q "$1" 2>/dev/null && return 0
+	[ -e "$2" ] && insmod "$2" && return 0
+	log "can't load $1"; return 1
+}
 ipa_up() {
 	# The modem asserts on its first LTE bearer without an IPA data path, and a
 	# crashed boot can leave the copies bad. No IPA node or no probe: no modem.
 	local dt=/sys/firmware/devicetree/base/soc@0/ipa@3f40000 k
 	[ -d "$dt" ] && [ "$(tr -d '\0' < "$dt/status" 2>/dev/null)" = okay ] || { log "no enabled IPA node in this DT"; return 1; }
 	k=/usr/lib/modules/$(uname -r).held/kernel/drivers/net
-	grep -q '^ipa ' /proc/modules || insmod "$k/ipa/ipa.ko" || return 1
+	load_mod ipa "$k/ipa/ipa.ko" || return 1
 	for _ in $(seq 30); do [ -e /sys/bus/platform/devices/3f40000.ipa/driver ] && break; sleep 0.5; done
 	[ -e /sys/bus/platform/devices/3f40000.ipa/driver ] || { log "IPA did not probe"; return 1; }
-	grep -q '^rmnet ' /proc/modules || insmod "$k/ethernet/qualcomm/rmnet/rmnet.ko" || return 1
+	load_mod rmnet "$k/ethernet/qualcomm/rmnet/rmnet.ko" || return 1
 	log "IPA up"
 }
 snapshot() {
@@ -57,14 +82,16 @@ modem_rproc() {
 case "${1:-}" in
 rmtfs-mem)
 	# rmtfs falls back to /dev/mem without this device; never let it.
-	# The 6.16 overlay ships qcom_rmtfs_mem.ko; 7.x has rmtfs_mem.ko in its module tree.
+	# 7.x: rmtfs_mem from the running release's module tree (modprobe).
+	# 6.16: the overlay's qcom_rmtfs_mem.ko.
 	if ! grep -qE '^(qcom_)?rmtfs_mem ' /proc/modules; then
-		K7=/usr/lib/modules/$(uname -r).held/kernel/drivers/soc/qcom/rmtfs_mem.ko
-		if [ -e "$KO" ]; then insmod "$KO" || exit 1; else insmod "$K7" || exit 1; fi
+		modprobe -q rmtfs_mem 2>/dev/null || { [ -e "$KO" ] && insmod "$KO"; } || {
+			log "can't load rmtfs_mem"; exit 1; }
 	fi
 	for _ in $(seq 20); do [ -c /dev/qcom_rmtfs_mem1 ] && exit 0; sleep 0.5; done
 	log "no /dev/qcom_rmtfs_mem1"; exit 1 ;;
 start)
+	kernel_ok || exit 1
 	r=""
 	for _ in $(seq 40); do r=$(modem_rproc) && break; sleep 0.5; done
 	[ -n "$r" ] || { log "no modem remoteproc (PAS loaded with only_adsp=1, or mpss disabled in the DT)"; exit 1; }
@@ -83,7 +110,7 @@ start)
 efs-prepare)
 	# Before rmtfs: IPA check, snapshot the previous boot's end state, then
 	# restore the named good set to the copies (fallback A, 2026-10-27).
-	ipa_up || { log "not starting the modem on $(uname -r); copies untouched"; exit 1; }
+	{ kernel_ok && ipa_up; } || { log "not starting the modem on $(uname -r); copies untouched"; exit 1; }
 	systemctl -q is-active omamobile-rmtfs.service && { log "rmtfs already running; refusing to restore"; exit 1; }
 	[ -r "$GOODCONF" ] || { log "no $GOODCONF"; exit 1; }
 	g=$GOODDIR/$(tr -cd 'A-Za-z0-9._-' < "$GOODCONF")
