@@ -2,10 +2,19 @@
 # Mobile data through NetworkManager + ModemManager. NM reads the bearer's
 # IP config from MM (static on QMI) and applies address, routes, DNS and MTU
 # on the qmapmux link (rmnet_ipa0 underneath on the IPA kernel). The APN is
-# the generic "internet"; no SIM-specific value lives here. Wi-Fi stays
-# preferred: lower autoconnect priority than Wi-Fi profiles (default 0) and
-# route metric 700 against Wi-Fi's 600, so with both up the default route is
-# Wi-Fi and cellular takes over only when Wi-Fi is gone.
+# the generic "internet"; no SIM-specific value lives here.
+#
+# Wi-Fi preferred, cellular as automatic fallback, with both up at once:
+# - IPv4 keeps a default route (never-default off) at metric 700 against
+#   Wi-Fi's 600, so the kernel uses Wi-Fi while it is up and the cellular
+#   route takes over the moment Wi-Fi drops, with no reconnect.
+#   never-default=true would keep data off cellular entirely.
+# - IPv6 never-default: Wi-Fi without an IPv6 default would otherwise lose
+#   every IPv6 flow to cellular.
+# - dns-priority 200 (Wi-Fi 100): with systemd-resolved NM gives the DNS
+#   default route to the best link only, so names resolve over Wi-Fi while
+#   it is up and over cellular once it is gone.
+# - autoconnect-priority -10: Wi-Fi profiles (default 0) activate first.
 # Inert without a ModemManager modem (modem flag /etc/omamobile/modem-probe.enable off).
 [connection]
 id=omamobile-cellular
@@ -19,9 +28,13 @@ apn=internet
 
 [ipv4]
 method=auto
+never-default=false
 route-metric=700
+dns-priority=200
 
 [ipv6]
 method=auto
 addr-gen-mode=stable-privacy
+never-default=true
 route-metric=700
+dns-priority=200

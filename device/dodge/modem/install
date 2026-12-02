@@ -1,12 +1,14 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Run as root on the phone from device/dodge/modem. Installs the modem helper
-# and units, the ModemManager drop-in and udev rule, and enables them. They do nothing unless
+# and units, the ModemManager drop-in and the NM profile, and enables them. They do nothing unless
 # /etc/omamobile/modem-probe.enable exists. Needs: /usr/local/bin/rmtfs and
-# tqftpserv (built from linux-msm git), qcom_rmtfs_mem.ko, the EFS copies.
+# tqftpserv (built from linux-msm git), the EFS copies, and rmtfs_mem/ipa/rmnet
+# for the kernel that will run the modem (its modules-push tree, or the 6.16
+# overlay's qcom_rmtfs_mem.ko); omamobile-modem checks those at boot.
 set -eu
 cd "$(dirname "$0")"
-for f in /usr/local/bin/rmtfs /usr/local/bin/tqftpserv /usr/local/lib/omamobile/modem/qcom_rmtfs_mem.ko; do
+for f in /usr/local/bin/rmtfs /usr/local/bin/tqftpserv; do
 	[ -e "$f" ] || { echo "missing $f" >&2; exit 1; }
 done
 install -Dm755 omamobile-modem /usr/local/lib/omamobile/modem/omamobile-modem
@@ -34,16 +36,22 @@ install_adsp_battery
 
 install -Dm644 omamobile-adsp-battery.service /etc/systemd/system/omamobile-adsp-battery.service
 systemctl enable omamobile-adsp-battery.service || true
-install -Dm644 78-omamobile-mm-fake-net.rules /etc/udev/rules.d/78-omamobile-mm-fake-net.rules
 install -Dm600 omamobile-cellular.nmconnection /etc/NetworkManager/system-connections/omamobile-cellular.nmconnection
 install -Dm644 ModemManager-omamobile.conf /etc/systemd/system/ModemManager.service.d/omamobile.conf
-for u in omamobile-modem-efs omamobile-rmtfs omamobile-tqftpserv omamobile-modem omamobile-modem-online omamobile-mm-netport; do
+for u in omamobile-modem-efs omamobile-rmtfs omamobile-tqftpserv omamobile-modem omamobile-modem-online; do
 	install -Dm644 "$u.service" "/etc/systemd/system/$u.service"
 done
+# The tun stand-in net port (pre-IPA experiment) is gone: IPA gives
+# ModemManager rmnet_ipa0. Drop an older install's copy.
+systemctl disable omamobile-mm-netport.service 2>/dev/null || true
+rm -f /etc/systemd/system/omamobile-mm-netport.service /etc/udev/rules.d/78-omamobile-mm-fake-net.rules
+rm -rf /etc/systemd/system/omamobile-mm-netport.service.d
+[ -e /etc/systemd/system/omamobile-rmtfs.service.d/60-rw-copies.conf ] &&
+	echo "note: 60-rw-copies.conf is installed; rmtfs writes the copies (not -r)" >&2
 systemctl daemon-reload
 nmcli connection reload || true
 udevadm control --reload
 systemctl unmask ModemManager.service
 systemctl enable omamobile-modem-efs.service omamobile-modem-online.service omamobile-rmtfs.service omamobile-tqftpserv.service omamobile-modem.service \
-	omamobile-mm-netport.service ModemManager.service
+	ModemManager.service
 echo "installed; active only with /etc/omamobile/modem-probe.enable"
