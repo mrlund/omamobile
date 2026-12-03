@@ -12,6 +12,7 @@ for f in /usr/local/bin/rmtfs /usr/local/bin/tqftpserv; do
 	[ -e "$f" ] || { echo "missing $f" >&2; exit 1; }
 done
 install -Dm755 omamobile-modem /usr/local/lib/omamobile/modem/omamobile-modem
+install -Dm755 omamobile-cellular-up /usr/local/bin/omamobile-cellular-up
 
 # Install adsp-battery into the live path, and when that path is a bind
 # (omamobile-kmod-overlay), also into the real rootfs via a private bind of /

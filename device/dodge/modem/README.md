@@ -108,6 +108,14 @@ from the running release's tree (`modules-push`), and falls back to the
 `/usr/local/lib/omamobile/modem/qcom_rmtfs_mem.ko`). Without any of them
 it refuses to start the modem.
 
+## Bringing cellular up by hand
+
+The profile autoconnects (priority -10), so it is normally already active.
+Do not run `nmcli connection up omamobile-cellular` on an active or activating
+profile: a second activation re-issues the ModemManager bearer Connect.
+Use `omamobile-cellular-up`, which does nothing when the profile is already
+active or activating and when ModemManager has no modem yet.
+
 ## Snapshots
 
 `omamobile-modem snapshot` and the boot-time `efs-prepare`/`online` snapshots

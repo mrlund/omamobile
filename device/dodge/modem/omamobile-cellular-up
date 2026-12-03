@@ -1,0 +1,19 @@
+#!/bin/bash
+# SPDX-License-Identifier: MIT
+# omamobile-cellular-up: bring the cellular profile up once. Use this instead
+# of `nmcli connection up omamobile-cellular`: activating a profile that is
+# already active or activating makes NM re-run the MM bearer connect, and
+# ModemManager has crashed (SIGSEGV) on that second Connect. No-op when the
+# profile is already up, coming up, or there is no modem yet.
+set -u
+C=omamobile-cellular
+st=$(nmcli -g GENERAL.STATE connection show "$C" 2>/dev/null) || true
+case "$st" in
+activated*|activating*) echo "omamobile-cellular-up: $C already $st"; exit 0 ;;
+esac
+# nmcli shows no GENERAL.STATE for an inactive profile; check the active list too.
+if nmcli -t -f NAME connection show --active | grep -qx "$C"; then
+	echo "omamobile-cellular-up: $C already active"; exit 0
+fi
+mmcli -L 2>/dev/null | grep -q '/Modem/' || { echo "omamobile-cellular-up: no modem in ModemManager yet" >&2; exit 1; }
+exec nmcli connection up "$C"
