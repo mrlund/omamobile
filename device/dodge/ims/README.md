@@ -66,4 +66,5 @@ no volume. Off: remove
 `/etc/systemd/user/omatel-agent.service.d/omamobile-call-audio.conf` and
 `systemctl --user daemon-reload && systemctl --user restart omatel-agent`.
 Early, partly tested: two incoming IMS calls on 2026-12-04 with 0.2.4-4
-(the first silent, a race 0.2.4-5 fixes; ADR 0002).
+(the first silent, a race with imsd's media start); the same day, one
+incoming IMS call with 0.2.4-5 was two-way from the start (ADR 0002).

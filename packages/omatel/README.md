@@ -40,7 +40,9 @@ package builds a pinned release from it.
 - **0.2.4-5 (dodge)** adds `0003-agent-call-profile-on-answer-and-dial.patch`:
   the switch happens when a call is answered or dialled, before imsd
   starts its player and recorder; switching on the active state raced
-  them and the first phone test call was silent (ADR 0002).
+  them and the first phone test call was silent. Confirmed on the phone
+  the same day: one incoming IMS call was two-way from the start
+  (ADR 0002).
 
 **Emergency calls are not supported.** The agent refuses emergency numbers
 until the plan's §3.3 tests pass.
