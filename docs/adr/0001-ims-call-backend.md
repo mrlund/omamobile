@@ -116,5 +116,5 @@ enabled by a package.
   route for an IMS call is open (no callaudiod on dodge; the card's
   earpiece profile is chosen by hand for now).
   [ADR 0002](0002-dodge-call-audio-profile.md) closes it: omatel-agent
-  switches to the earpiece profile during a call (not yet phone-tested).
+  switches to the earpiece profile during a call (early, partly tested).
 - SMS over IMS (`net.catcrafts.IMS1.Messaging`) is out of scope here.

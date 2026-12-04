@@ -16,7 +16,7 @@
 # cross-compiles instead (omatel's bin/cross).
 pkgname=omatel-agent
 pkgver=0.2.4
-pkgrel=4
+pkgrel=5
 pkgdesc="Phone and Messages background service: rings, call log, SMS storage, notifications"
 arch=(aarch64)
 url="https://github.com/derekross/omatel"
@@ -45,17 +45,22 @@ options=('!debug' '!lto')
 # the profile OMATEL_CALL_PROFILE names (device/dodge/ims sets it) through
 # pactl and restores the replaced one after the last call
 # (docs/adr/0002-dodge-call-audio-profile.md). Inert when unset.
+# 0003 (pkgrel 5, dodge): that switch happens on Answer and Dial, before
+# imsd starts its media (a switch on the active state raced it: ADR 0002).
 source=("omatel-$pkgver.tar.gz::https://github.com/derekross/omatel/archive/refs/tags/v$pkgver.tar.gz"
         0001-agent-calls-over-IMS-through-imsd.patch
-        0002-agent-call-profile-without-callaudiod.patch)
+        0002-agent-call-profile-without-callaudiod.patch
+        0003-agent-call-profile-on-answer-and-dial.patch)
 sha256sums=('e02986f33b70e89accb67bf62c4d4e1b695b2d12acc801008db80c1bf6242670'
             '97f2023a43798936c52db33b30be980a8e710b1143c32f6dde5c646d2417a946'
-            '9f51a55ae112c662f46e94b3e9aa03889c473cd5b32a9b036642e5fa257e0f3d')
+            '9f51a55ae112c662f46e94b3e9aa03889c473cd5b32a9b036642e5fa257e0f3d'
+            '54c8fded527bd87cb6ee14964ebcb377c6c2bb6e4a00cb02d23bc01a4c801555')
 
 prepare() {
   cd "omatel-$pkgver"
   patch -Np1 < ../0001-agent-calls-over-IMS-through-imsd.patch
   patch -Np1 < ../0002-agent-call-profile-without-callaudiod.patch
+  patch -Np1 < ../0003-agent-call-profile-on-answer-and-dial.patch
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 

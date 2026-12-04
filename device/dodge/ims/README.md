@@ -58,10 +58,12 @@ under the speaker amp's cap (`../audio/ucm2/OnePlus/dodge/HiFi.conf`,
 `SectionDevice."Earpiece"`). With omatel-agent 0.2.4-4 or later and
 `omatel-call-audio.conf` (installed by `install` as a user-unit drop-in),
 the agent switches to that profile once a call (IMS or modem) is active
-and puts the previous profile back after the last call, also when imsd
-goes away or the agent restarts
+(on answer or dial, before imsd's media starts, from 0.2.4-5) and puts
+the previous profile back after the last call, also when imsd goes away
+or the agent restarts
 ([ADR 0002](../../../docs/adr/0002-dodge-call-audio-profile.md)). It sets
 no volume. Off: remove
 `/etc/systemd/user/omatel-agent.service.d/omamobile-call-audio.conf` and
 `systemctl --user daemon-reload && systemctl --user restart omatel-agent`.
-Not yet tested on the phone.
+Early, partly tested: two incoming IMS calls on 2026-12-04 with 0.2.4-4
+(the first silent, a race 0.2.4-5 fixes; ADR 0002).
