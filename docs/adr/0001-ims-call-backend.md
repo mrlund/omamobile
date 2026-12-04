@@ -1,7 +1,16 @@
 <!-- SPDX-License-Identifier: MIT -->
 # ADR 0001: calls over IMS through imsd, as a backend of omatel-agent
 
-- Status: proposed (dodge, desktop-tested only; 2026-12-04)
+- Status: proposed; **early, partly tested** (dodge, 2026-12-04)
+- Tested: on 2026-12-04, on TDC's network (Denmark), with imsd 1.2.5-4 and
+  omatel-agent 0.2.4-3 on an IPsec-capable RAM-booted kernel, imsd started
+  by hand: an outgoing call from Phone, an incoming call answered and an
+  incoming call rejected (the caller heard busy), all over IMS with AMR-WB,
+  each logged in the call log, the microphone released within a second of
+  each call's end. Not tested: the boot path (`device/dodge/ims`), the
+  modem fallback (CSFB) on a live network, other networks, call audio
+  routing (the earpiece profile was chosen by hand), long calls, calls
+  during suspend.
 - Scope: the OnePlus 6 (dodge) and any phone whose ModemManager modem has no
   IMS voice of its own; nothing changes where there is no imsd.
 

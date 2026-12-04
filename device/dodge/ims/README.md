@@ -7,6 +7,13 @@ app through `omatel-agent`, which places a call over IMS while imsd is
 registered and through ModemManager otherwise
 ([ADR 0001](../../../docs/adr/0001-ims-call-backend.md)).
 
+**Early, partly tested.** On 2026-12-04, on TDC's network, an outgoing
+call from Phone, an incoming call answered and one rejected (busy) worked
+over IMS with AMR-WB, with imsd started by hand on a RAM-booted IPsec
+kernel. The boot path below was untested then; see
+[ADR 0001](../../../docs/adr/0001-ims-call-backend.md) for what was and
+wasn't covered.
+
 Everything here is inert unless both `/etc/omamobile/modem-probe.enable`
 (the dodge modem, [../modem/README.md](../modem/README.md)) and
 `/etc/omamobile/ims.enable` exist, and only on a kernel with ESP and
