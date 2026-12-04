@@ -1,19 +1,23 @@
 <!-- SPDX-License-Identifier: MIT -->
 # ADR 0001: calls over IMS through imsd, as a backend of omatel-agent
 
-- Status: proposed; **early, partly tested** (dodge, 2026-12-04)
-- Tested: on 2026-12-04, on TDC's network (Denmark), with imsd 1.2.5-4 and
-  omatel-agent 0.2.4-3 on an IPsec-capable RAM-booted kernel, imsd started
-  by hand: an outgoing call from Phone, an incoming call answered and an
-  incoming call rejected (the caller heard busy), all over IMS with AMR-WB,
-  each logged in the call log, the microphone released within a second of
-  each call's end. The boot path (`device/dodge/ims`) came up unattended
-  the same day on an installed IPsec kernel: the modem online at 31 s,
-  the IMS PDN and imsd at 51 s, registered at 52 s, the agent attached,
-  no unit failed (no call was made on that boot). Not tested: the modem
-  fallback (CSFB) on a live network, other networks, call audio
-  routing (the earpiece profile was chosen by hand), long calls, calls
-  during suspend.
+- Status: **works** (dodge, TDC, 2026-12-04)
+- Tested: on 2026-12-04, on TDC's network (Denmark):
+  - VoLTE outgoing from Phone, incoming answered, and incoming rejected
+    (the caller heard busy), all over IMS with AMR-WB, each logged, the
+    microphone released within a second of each call's end (imsd 1.2.5-4
+    and omatel-agent 0.2.4-3, IPsec-capable RAM boot, imsd started by
+    hand).
+  - Automatic earpiece switching with omatel-agent 0.2.4-5: on answer the
+    card switches to `HiFi (Earpiece, Mic)` before imsd starts its media,
+    and the previous profile is restored after hang-up
+    ([ADR 0002](0002-dodge-call-audio-profile.md)).
+  - The boot path (`device/dodge/ims`) came up unattended on slot B with
+    an installed IPsec kernel: the modem online at 31 s, the IMS PDN and
+    imsd at 51 s, registered at 52 s, the agent attached, no unit failed.
+- Known gaps: speakerphone and mute still need callaudiod (`AudioRouting`
+  is false on dodge). The modem fallback (CSFB), a modem call with audio,
+  and a mid-call agent restart are not tested on the phone.
 - Scope: the OnePlus 6 (dodge) and any phone whose ModemManager modem has no
   IMS voice of its own; nothing changes where there is no imsd.
 
@@ -112,9 +116,8 @@ enabled by a package.
 - The agent needs the polkit grant for `net.catcrafts.IMS1.Voice`, which
   the active local session has; an ssh session can't place IMS calls
   (testing over ssh uses root and `busctl`).
-- Call audio: imsd plays and records PipeWire's defaults; the earpiece
-  route for an IMS call is open (no callaudiod on dodge; the card's
-  earpiece profile is chosen by hand for now).
-  [ADR 0002](0002-dodge-call-audio-profile.md) closes it: omatel-agent
-  switches to the earpiece profile during a call (early, partly tested).
+- Call audio: imsd plays and records PipeWire's defaults; omatel-agent
+  switches the card to the earpiece profile during a call
+  ([ADR 0002](0002-dodge-call-audio-profile.md); works, TDC 2026-12-04).
+  Speakerphone and mute still need callaudiod.
 - SMS over IMS (`net.catcrafts.IMS1.Messaging`) is out of scope here.

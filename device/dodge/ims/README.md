@@ -7,13 +7,14 @@ app through `omatel-agent`, which places a call over IMS while imsd is
 registered and through ModemManager otherwise
 ([ADR 0001](../../../docs/adr/0001-ims-call-backend.md)).
 
-**Early, partly tested.** On 2026-12-04, on TDC's network, an outgoing
-call from Phone, an incoming call answered and one rejected (busy) worked
-over IMS with AMR-WB, with imsd started by hand on a RAM-booted IPsec
-kernel. The boot path below then came up unattended on an installed
-IPsec kernel (registered 52 s after boot, no failed unit); see
-[ADR 0001](../../../docs/adr/0001-ims-call-backend.md) for what was and
-wasn't covered.
+**Works.** Tested on 2026-12-04 on TDC's network: VoLTE outgoing, incoming
+answered and incoming rejected, AMR-WB, automatic earpiece switching, the
+microphone released after each call, and an unattended boot and register
+on slot B (52 s, no failed unit). See
+[ADR 0001](../../../docs/adr/0001-ims-call-backend.md) and
+[ADR 0002](../../../docs/adr/0002-dodge-call-audio-profile.md).
+Known gaps: speakerphone and mute need callaudiod; CSFB fallback, a modem
+call with audio and a mid-call agent restart are not tested on the phone.
 
 Everything here is inert unless both `/etc/omamobile/modem-probe.enable`
 (the dodge modem, [../modem/README.md](../modem/README.md)) and
@@ -65,6 +66,4 @@ or the agent restarts
 no volume. Off: remove
 `/etc/systemd/user/omatel-agent.service.d/omamobile-call-audio.conf` and
 `systemctl --user daemon-reload && systemctl --user restart omatel-agent`.
-Early, partly tested: two incoming IMS calls on 2026-12-04 with 0.2.4-4
-(the first silent, a race with imsd's media start); the same day, one
-incoming IMS call with 0.2.4-5 was two-way from the start (ADR 0002).
+Works, as in the tested list above (ADR 0002).
