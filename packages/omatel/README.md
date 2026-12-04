@@ -42,7 +42,12 @@ package builds a pinned release from it.
   starts its player and recorder; switching on the active state raced
   them and the first phone test call was silent. Confirmed on the phone
   the same day: one incoming IMS call was two-way from the start
-  (ADR 0002).
+  (ADR 0002). On dodge with `device/dodge/ims`, this **works** (TDC,
+  2026-12-04: VoLTE out/in/reject, AMR-WB, automatic earpiece switching,
+  the microphone released, boots and registers unattended on slot B;
+  ADR 0001 and 0002). Known gaps: speakerphone and mute need callaudiod;
+  CSFB fallback, a modem call with audio and a mid-call agent restart
+  are not tested on the phone.
 
 **Emergency calls are not supported.** The agent refuses emergency numbers
 until the plan's §3.3 tests pass.
