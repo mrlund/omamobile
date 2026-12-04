@@ -10,7 +10,8 @@ OnePlus 6 (dodge), whose ModemManager modem has no VoLTE of its own; the
 Phone app reaches it through `omatel-agent`
 ([ADR 0001](../../docs/adr/0001-ims-call-backend.md)), and the boot units
 are in [device/dodge/ims](../../device/dodge/ims). The package enables
-nothing.
+nothing. **Early, partly tested** on dodge (TDC, 2026-12-04: calls out, in
+and rejected, AMR-WB; the boot path untested).
 
 Patches on 1.2.5 (dodge):
 
