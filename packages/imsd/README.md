@@ -11,7 +11,7 @@ Phone app reaches it through `omatel-agent`
 ([ADR 0001](../../docs/adr/0001-ims-call-backend.md)), and the boot units
 are in [device/dodge/ims](../../device/dodge/ims). The package enables
 nothing. **Early, partly tested** on dodge (TDC, 2026-12-04: calls out, in
-and rejected, AMR-WB; the boot path untested).
+and rejected, AMR-WB; registered unattended at boot through device/dodge/ims).
 
 Patches on 1.2.5 (dodge):
 
