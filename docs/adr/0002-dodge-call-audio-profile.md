@@ -6,9 +6,12 @@
   card switched to `HiFi (Earpiece, Mic)` on answer (amps 703/0,
   Receiver) and back to `HiFi (Mic, Speaker)` after each call, the saved
   profile removed. The first call was silent: the switch raced imsd's
-  media start (below); 0.2.4-5 switches earlier and is tested on the
-  desktop only. Modem calls and an agent restart mid-call are not tested
-  on the phone.
+  media start (below). The same day, with 0.2.4-5, one incoming IMS call
+  answered in Phone was two-way with audio from the start: the profile
+  switched at 14:17:23.255, 141 ms before `pw-record`/`pw-play` spawned
+  (.396), amps 703/0 Receiver, `rx_played=164` `tx_mic=468` `qdrop=0`,
+  then restored to `HiFi (Mic, Speaker)` with the saved profile removed.
+  Modem calls and an agent restart mid-call are not tested on the phone.
 - Scope: dodge with `device/dodge/ims` installed; any phone whose card has
   no Voice Call profile and that sets `OMATEL_CALL_PROFILE`. Nothing
   changes where callaudiod runs or the variable is unset.
@@ -132,11 +135,14 @@ through `SystemdService=omatel-agent.service`, so the drop-in applies.
   streams, still connecting to the old profile's nodes, ended (imsd:
   "mic: pw-record EOF; silence fallback", `rx_played=0`, `tx_mic=0`) and
   the call was silent both ways. The second call (spawn .803, switch
-  .857) won the race. Hence the switch on answer and dial.
+  .857) won the race. Hence the switch on answer and dial. Confirmed
+  with 0.2.4-5 the same day: switch at 14:17:23.255, media spawn at
+  .396, `rx_played=164`, `tx_mic=468`, `qdrop=0`.
 - Volume: the earpiece sink opened at WirePlumber's dodge default
   (`device.routes.default-sink-volume = 0.343`, wpctl 0.70) as intended;
   the silence was not a volume problem. A volume the user sets on the
   earpiece is kept by WirePlumber per route, as for the speaker.
 - Tested on the desktop: omatel `apps/omatel-agent/tests/call_audio.rs`
   (10 tests, a scripted `pactl`, the scripted ModemManager and imsd),
-  including that the switch comes before imsd is asked to accept.
+  including that the switch comes before imsd is asked to accept. On
+  the phone: one incoming IMS call with 0.2.4-5, as in Status.
