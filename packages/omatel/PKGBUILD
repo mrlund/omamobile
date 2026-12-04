@@ -16,7 +16,7 @@
 # cross-compiles instead (omatel's bin/cross).
 pkgname=omatel-agent
 pkgver=0.2.4
-pkgrel=2
+pkgrel=3
 pkgdesc="Phone and Messages background service: rings, call log, SMS storage, notifications"
 arch=(aarch64)
 url="https://github.com/derekross/omatel"
@@ -30,16 +30,24 @@ depends=(gcc-libs glibc sqlite dbus systemd feedbackd sound-theme-freedesktop)
 optdepends=('omaphone: the Phone app'
             'omamessages: the Messages app'
             'omamobile-mmd: the modem (ModemManager API) on Omamobile phones'
-            'callaudiod: call audio routing (speaker, mute), with call audio (T4)')
+            'callaudiod: call audio routing (speaker, mute), with call audio (T4)'
+            'imsd: calls over IMS (VoLTE) where the modem has none (docs/adr/0001)')
 makedepends=(cargo pkgconf sqlite)
 checkdepends=(dbus)
 install=omatel-agent.install
 options=('!debug' '!lto')
-source=("omatel-$pkgver.tar.gz::https://github.com/derekross/omatel/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('e02986f33b70e89accb67bf62c4d4e1b695b2d12acc801008db80c1bf6242670')
+# 0001 (pkgrel 3, dodge): calls over IMS through imsd (net.catcrafts.IMS1)
+# beside ModemManager, a call backend seam in the agent; Phone1 unchanged
+# (docs/adr/0001-ims-call-backend.md). Off with OMATEL_IMS=0; inert without
+# imsd. Adds no crate (Cargo.lock unchanged).
+source=("omatel-$pkgver.tar.gz::https://github.com/derekross/omatel/archive/refs/tags/v$pkgver.tar.gz"
+        0001-agent-calls-over-IMS-through-imsd.patch)
+sha256sums=('e02986f33b70e89accb67bf62c4d4e1b695b2d12acc801008db80c1bf6242670'
+            '97f2023a43798936c52db33b30be980a8e710b1143c32f6dde5c646d2417a946')
 
 prepare() {
   cd "omatel-$pkgver"
+  patch -Np1 < ../0001-agent-calls-over-IMS-through-imsd.patch
   cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
 }
 
@@ -56,6 +64,9 @@ check() {
   # the API types (the D-Bus and chain tests run on the laptop:
   # scripts/check.sh, scripts/chain-test.sh).
   cargo test --frozen -p omatel-contacts -p omatel-store -p omatel-api --lib
+  # imsd's call states and dictionaries (0001); the agent's IMS tests need a
+  # session bus and run on the laptop (scripts/check.sh)
+  cargo test --frozen -p omatel-mm --lib ims
 }
 
 package() {
