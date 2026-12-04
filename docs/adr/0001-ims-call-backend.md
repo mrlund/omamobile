@@ -115,4 +115,6 @@ enabled by a package.
 - Call audio: imsd plays and records PipeWire's defaults; the earpiece
   route for an IMS call is open (no callaudiod on dodge; the card's
   earpiece profile is chosen by hand for now).
+  [ADR 0002](0002-dodge-call-audio-profile.md) closes it: omatel-agent
+  switches to the earpiece profile during a call (not yet phone-tested).
 - SMS over IMS (`net.catcrafts.IMS1.Messaging`) is out of scope here.

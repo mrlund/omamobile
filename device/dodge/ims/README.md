@@ -54,5 +54,14 @@ remove the flag. Disabling leaves the `ims` bearer up until the next boot
 
 imsd plays the far end to PipeWire's default sink and records the default
 source. On dodge the earpiece is the card's `HiFi (Earpiece, Mic)` profile
-under the speaker amp's cap; nothing switches to it for a call yet (no
-callaudiod on the phone), so it is chosen by hand before a test call.
+under the speaker amp's cap (`../audio/ucm2/OnePlus/dodge/HiFi.conf`,
+`SectionDevice."Earpiece"`). With omatel-agent 0.2.4-4 or later and
+`omatel-call-audio.conf` (installed by `install` as a user-unit drop-in),
+the agent switches to that profile once a call (IMS or modem) is active
+and puts the previous profile back after the last call, also when imsd
+goes away or the agent restarts
+([ADR 0002](../../../docs/adr/0002-dodge-call-audio-profile.md)). It sets
+no volume. Off: remove
+`/etc/systemd/user/omatel-agent.service.d/omamobile-call-audio.conf` and
+`systemctl --user daemon-reload && systemctl --user restart omatel-agent`.
+Not yet tested on the phone.
