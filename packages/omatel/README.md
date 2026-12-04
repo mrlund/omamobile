@@ -29,6 +29,14 @@ package builds a pinned release from it.
   ([ADR 0001](../../docs/adr/0001-ims-call-backend.md)). Without imsd
   nothing changes; `OMATEL_IMS=0` turns it off. The patch is the omatel
   commit of the same name; it goes away once omatel releases it.
+- **0.2.4-4 (dodge)** adds `0002-agent-call-profile-without-callaudiod.patch`:
+  where callaudiod doesn't run and `OMATEL_CALL_PROFILE` names a card
+  profile, a call (IMS or modem) switches the card to it with `pactl` once
+  active and puts the replaced profile back after the last call, also
+  after imsd goes away or the agent restarts
+  ([ADR 0002](../../docs/adr/0002-dodge-call-audio-profile.md)). Unset, as
+  everywhere but dodge with `device/dodge/ims` installed, nothing changes.
+  Volumes are not touched.
 
 **Emergency calls are not supported.** The agent refuses emergency numbers
 until the plan's §3.3 tests pass.
