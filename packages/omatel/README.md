@@ -22,6 +22,13 @@ package builds a pinned release from it.
 - The agent's user unit ships disabled, and that is the design: D-Bus
   activation starts it when Phone or Messages opens. 0.2.4-2 changes only
   the install message, which used to tell users to enable it.
+- **0.2.4-3 (dodge)** carries one patch, `0001-agent-calls-over-IMS-through-imsd.patch`:
+  the agent also follows `imsd` (`net.catcrafts.IMS1`) and places a call
+  over IMS while imsd is registered, through ModemManager otherwise; IMS
+  calls ring, are answered, declined and hung up as modem calls are
+  ([ADR 0001](../../docs/adr/0001-ims-call-backend.md)). Without imsd
+  nothing changes; `OMATEL_IMS=0` turns it off. The patch is the omatel
+  commit of the same name; it goes away once omatel releases it.
 
 **Emergency calls are not supported.** The agent refuses emergency numbers
 until the plan's §3.3 tests pass.
