@@ -1,8 +1,14 @@
 <!-- SPDX-License-Identifier: MIT -->
 # ADR 0002: call audio on dodge, the card's earpiece profile switched by omatel-agent
 
-- Status: proposed; **built and tested on the desktop only** (2026-12-04),
-  not yet on the phone
+- Status: proposed; **early, partly tested**. On 2026-12-04 on dodge
+  (omatel-agent 0.2.4-4, two incoming IMS calls answered in Phone): the
+  card switched to `HiFi (Earpiece, Mic)` on answer (amps 703/0,
+  Receiver) and back to `HiFi (Mic, Speaker)` after each call, the saved
+  profile removed. The first call was silent: the switch raced imsd's
+  media start (below); 0.2.4-5 switches earlier and is tested on the
+  desktop only. Modem calls and an agent restart mid-call are not tested
+  on the phone.
 - Scope: dodge with `device/dodge/ims` installed; any phone whose card has
   no Voice Call profile and that sets `OMATEL_CALL_PROFILE`. Nothing
   changes where callaudiod runs or the variable is unset.
@@ -64,22 +70,26 @@ What the candidates do (read 2026-12-04):
 
 Use the agent's existing seam. When callaudiod is not on the session bus
 and `OMATEL_CALL_PROFILE` names a card profile, `audio::call_mode`
-(omatel `apps/omatel-agent/src/audio.rs:102`, commit "agent: switch to the
+(omatel `apps/omatel-agent/src/audio.rs:103`, commit "agent: switch to the
 device's call profile when callaudiod doesn't run") switches the card that
 offers it to that profile with `pactl set-card-profile` (PipeWire's pulse
 server, as the plan's `:224` routing client would) and puts the replaced
 profile back after the last call:
 
-- **On**: the first time a call turns active (`calls.rs:297`), and for a
-  call that is already active when the agent first sees it (`calls.rs:115`
-  modem, `:554` IMS: an agent restart in a call, or our own Dial racing
-  its first state). Ringing doesn't switch.
+- **On**: when the call is answered, before the backend's Accept, and
+  when it is dialled, before the backend places it (omatel commit
+  "agent: switch the call profile on answer and dial, before media
+  starts", `calls.rs:621` answer, `:452` dial); again, as a no-op
+  backstop (`:297`, `:115`, `:567`), the first time a call turns
+  active and for a call already active when the agent first sees it (an
+  agent restart in a call). An incoming call that only rings doesn't
+  switch; a refused dial switches nothing.
 - **Off**: when the last call has ended (`calls.rs:368`). imsd exiting or
   crashing ends its calls (`ims.rs:175-190`), so that restores too.
 - **Crash-safe**: the replaced profile is written to
   `$XDG_RUNTIME_DIR/omatel/call-profile` before the switch and removed
   after the restore; a second call keeps the original. A restarted agent
-  restores it if no call shows up within 5 s (`audio.rs:125`). A tmpfs
+  restores it if no call shows up within 5 s (`audio.rs:126`). A tmpfs
   file: a reboot needs nothing, WirePlumber restores its stored profile.
 - A profile changed during the call (headphones plugged, the user) is
   left alone at the end.
@@ -116,11 +126,17 @@ through `SystemdService=omatel-agent.service`, so the drop-in applies.
   phone (pipewire-pulse).
 - Speaker mode during a call (`SetRoute`) and mute (`SetMute`) still need
   callaudiod; `AudioRouting` stays false on dodge.
-- If PipeWire keeps a call's playback stream on the old sink after the
-  switch, the far end would stay on the speaker profile's sink until the
-  stream is re-created (`HiFi.conf:188-190`: a profile change takes
-  effect when the next stream is set up). The first phone test checks
-  this; the switch happens when the call turns active, about when imsd
-  starts its media helper.
+- The switch must come before imsd's media. 0.2.4-4 switched on the
+  active state: on the first phone call imsd spawned `pw-play` and
+  `pw-record` at 13:45:49.104 and the profile switched at .146; the
+  streams, still connecting to the old profile's nodes, ended (imsd:
+  "mic: pw-record EOF; silence fallback", `rx_played=0`, `tx_mic=0`) and
+  the call was silent both ways. The second call (spawn .803, switch
+  .857) won the race. Hence the switch on answer and dial.
+- Volume: the earpiece sink opened at WirePlumber's dodge default
+  (`device.routes.default-sink-volume = 0.343`, wpctl 0.70) as intended;
+  the silence was not a volume problem. A volume the user sets on the
+  earpiece is kept by WirePlumber per route, as for the speaker.
 - Tested on the desktop: omatel `apps/omatel-agent/tests/call_audio.rs`
-  (7 tests, a scripted `pactl`, the scripted ModemManager and imsd).
+  (10 tests, a scripted `pactl`, the scripted ModemManager and imsd),
+  including that the switch comes before imsd is asked to accept.
