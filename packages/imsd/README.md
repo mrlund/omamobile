@@ -10,8 +10,12 @@ OnePlus 6 (dodge), whose ModemManager modem has no VoLTE of its own; the
 Phone app reaches it through `omatel-agent`
 ([ADR 0001](../../docs/adr/0001-ims-call-backend.md)), and the boot units
 are in [device/dodge/ims](../../device/dodge/ims). The package enables
-nothing. **Early, partly tested** on dodge (TDC, 2026-12-04: calls out, in
-and rejected, AMR-WB; registered unattended at boot through device/dodge/ims).
+nothing. **Works** on dodge (TDC, 2026-12-04: VoLTE out, in and rejected,
+AMR-WB, automatic earpiece switching through omatel-agent, the microphone
+released after each call, registered unattended at boot through
+device/dodge/ims). Known gaps: speakerphone and mute need callaudiod;
+CSFB fallback, a modem call with audio and a mid-call agent restart are
+not tested on the phone.
 
 Patches on 1.2.5 (dodge):
 

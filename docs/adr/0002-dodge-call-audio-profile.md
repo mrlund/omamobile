@@ -1,17 +1,18 @@
 <!-- SPDX-License-Identifier: MIT -->
 # ADR 0002: call audio on dodge, the card's earpiece profile switched by omatel-agent
 
-- Status: proposed; **early, partly tested**. On 2026-12-04 on dodge
-  (omatel-agent 0.2.4-4, two incoming IMS calls answered in Phone): the
-  card switched to `HiFi (Earpiece, Mic)` on answer (amps 703/0,
-  Receiver) and back to `HiFi (Mic, Speaker)` after each call, the saved
-  profile removed. The first call was silent: the switch raced imsd's
-  media start (below). The same day, with 0.2.4-5, one incoming IMS call
-  answered in Phone was two-way with audio from the start: the profile
-  switched at 14:17:23.255, 141 ms before `pw-record`/`pw-play` spawned
-  (.396), amps 703/0 Receiver, `rx_played=164` `tx_mic=468` `qdrop=0`,
-  then restored to `HiFi (Mic, Speaker)` with the saved profile removed.
-  Modem calls and an agent restart mid-call are not tested on the phone.
+- Status: **works** (dodge, TDC, 2026-12-04). With omatel-agent 0.2.4-5,
+  one incoming IMS call answered in Phone was two-way from the start: the
+  profile switched to `HiFi (Earpiece, Mic)` at 14:17:23.255, 141 ms
+  before `pw-record`/`pw-play` spawned, amps 703/0 Receiver,
+  `rx_played=164` `tx_mic=468` `qdrop=0`, then restored to
+  `HiFi (Mic, Speaker)` with the saved profile removed. Earlier the same
+  day, 0.2.4-4 already switched and restored on two incoming calls, but
+  the first was silent (the switch raced imsd's media start; 0.2.4-5
+  fixes that). VoLTE out/in/reject, AMR-WB, the microphone released, and
+  an unattended register on slot B are in [ADR 0001](0001-ims-call-backend.md).
+- Known gaps: speakerphone and mute still need callaudiod. A modem call
+  with audio and a mid-call agent restart are not tested on the phone.
 - Scope: dodge with `device/dodge/ims` installed; any phone whose card has
   no Voice Call profile and that sets `OMATEL_CALL_PROFILE`. Nothing
   changes where callaudiod runs or the variable is unset.
