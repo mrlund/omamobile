@@ -7,8 +7,11 @@
   by hand: an outgoing call from Phone, an incoming call answered and an
   incoming call rejected (the caller heard busy), all over IMS with AMR-WB,
   each logged in the call log, the microphone released within a second of
-  each call's end. Not tested: the boot path (`device/dodge/ims`), the
-  modem fallback (CSFB) on a live network, other networks, call audio
+  each call's end. The boot path (`device/dodge/ims`) came up unattended
+  the same day on an installed IPsec kernel: the modem online at 31 s,
+  the IMS PDN and imsd at 51 s, registered at 52 s, the agent attached,
+  no unit failed (no call was made on that boot). Not tested: the modem
+  fallback (CSFB) on a live network, other networks, call audio
   routing (the earpiece profile was chosen by hand), long calls, calls
   during suspend.
 - Scope: the OnePlus 6 (dodge) and any phone whose ModemManager modem has no

@@ -10,7 +10,8 @@ registered and through ModemManager otherwise
 **Early, partly tested.** On 2026-12-04, on TDC's network, an outgoing
 call from Phone, an incoming call answered and one rejected (busy) worked
 over IMS with AMR-WB, with imsd started by hand on a RAM-booted IPsec
-kernel. The boot path below was untested then; see
+kernel. The boot path below then came up unattended on an installed
+IPsec kernel (registered 52 s after boot, no failed unit); see
 [ADR 0001](../../../docs/adr/0001-ims-call-backend.md) for what was and
 wasn't covered.
 
