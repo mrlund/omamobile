@@ -116,6 +116,12 @@ fi
 # OMAMOBILE_TIP_NO_RETRIGGER=1 to skip.
 retrigger_unbound() {
 	n=0
+	# Modules that appeared while the replay ran (/proc/modules before and
+	# after; other units may add to it). On a tip boot this shows whether
+	# anything started outside its own unit, a remoteproc driver say. The PAS
+	# driver is normally loaded by omamobile-adsp-battery.service, which is
+	# restarted above, so it is not new here.
+	before=$(awk '{print $1}' /proc/modules | sort)
 	for bus in platform spmi i2c spi; do
 		for d in /sys/bus/$bus/devices/*; do
 			[ -e "$d/uevent" ] || continue
@@ -131,6 +137,11 @@ retrigger_unbound() {
 	fi
 	udevadm settle --timeout=20 2>/dev/null || true
 	log "replayed udev add for $n driverless devices"
+	after=$(awk '{print $1}' /proc/modules | sort)
+	loaded=$(printf '%s\n' "$after" | while read -r m; do
+		printf '%s\n' "$before" | grep -qxF "$m" || printf '%s ' "$m"
+	done)
+	log "modules that appeared during the replay: ${loaded:-none}"
 }
 if [ -z "${OMAMOBILE_TIP_NO_RETRIGGER:-}" ] && command -v udevadm >/dev/null 2>&1; then
 	retrigger_unbound
