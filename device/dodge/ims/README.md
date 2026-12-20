@@ -19,8 +19,8 @@ call with audio and a mid-call agent restart are not tested on the phone.
 Everything here is inert unless both `/etc/omamobile/modem-probe.enable`
 (the dodge modem, [../modem/README.md](../modem/README.md)) and
 `/etc/omamobile/ims.enable` exist, and only on a kernel with ESP and
-`xfrm_user` (the ipsec1 build; the released kernels have neither, and the
-units are then skipped). `install` copies the units and enables nothing.
+`xfrm_user` (fork kernel tag `dodge-v4-20261220` or later; the released kernels have
+neither, and the units are then skipped). `install` copies the units and enables nothing.
 
 ## Boot sequence (both flags, an IPsec-capable kernel)
 
