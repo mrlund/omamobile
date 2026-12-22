@@ -6,7 +6,7 @@
 pkgbase=imsd
 pkgname=(imsd imsd-ofono)
 pkgver=1.2.5
-pkgrel=4
+pkgrel=5
 _commit=640d26124885ae955e132c4d4bea1c1006cd3d88
 pkgdesc="Userspace IMS/VoLTE daemon for mainline Linux phones"
 arch=(aarch64)
@@ -18,11 +18,13 @@ source=("imsd::git+https://forgejo.catcrafts.net/Catcrafts/imsd.git#commit=$_com
         build-imsd.sh
         0001-aka-qmi-uim-authenticate-fallback.patch
         0002-media-helpers-end-with-the-call.patch
+        0003-do-not-log-imsi.patch
         imsd-uim-auth.c)
 b2sums=('SKIP'
         '518a36e7deb103a89f9c9adafb6264ea4ae20a7a1f9b1db1ad1bf0b577e4fc5a98a97a4845b2d003a24db901621b3e303c611d7ce44266cb989bb591f28a0e9a'
         '018508829a29c358facf8f433746db5ed599cf8ac2d95d8695f265a5de3bd5719f49725c8571ea7ce1e5f22dd46c7c55d34ea0f43ffa5f386f2b7814e2bbe328'
         '49f9776fc834cd4ab8c247d21cc701eaac18975dcca70e8222a52c7aea169a1e0b1972b0f6f240e0da8e61a0a51860493fb278c75ca0f5fa725e3ff906fb7d8b'
+        '501cd4dbdb929259518edb5fc8f4092bee75adcd5e1c98bd9e050496bc505ffb9de763b13ebb267ca200c3fc47f721913de94071966b2e6e6cda633913822b78'
         '126074d4f8d3f6afb20aef2470d45bd01b323c40439028f946ba4eced18590cc46a29909aa4fb2757403354a5ecee8b05620f7f3ce90c1de8dc5fa4516c4e2e6')
 
 prepare() {
@@ -33,6 +35,8 @@ prepare() {
   # dispositions (no inherited ignored SIGPIPE), own process group stopped
   # as a whole (sudo no longer orphans the recorder), close-on-exec pipes
   patch -d imsd -Np1 < 0002-media-helpers-end-with-the-call.patch
+  # Do not log the SIM IMSI on startup (logs end up in public issues)
+  patch -d imsd -Np1 < 0003-do-not-log-imsi.patch
 }
 
 pkgver() {

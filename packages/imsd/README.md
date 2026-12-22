@@ -6,7 +6,7 @@ kernel ESP, calls with AMR-WB/AMR/G.711 through PipeWire, served on the
 system bus as `net.catcrafts.IMS1`. Upstream ships an Alpine binary built
 with crafter-build; this builds the same products from a pinned commit with
 plain clang and libc++ (`build-imsd.sh`) for Arch Linux ARM. Used on the
-OnePlus 6 (dodge), whose ModemManager modem has no VoLTE of its own; the
+OnePlus 13 (dodge), whose ModemManager modem has no VoLTE of its own; the
 Phone app reaches it through `omatel-agent`
 ([ADR 0001](../../docs/adr/0001-ims-call-backend.md)), and the boot units
 are in [device/dodge/ims](../../device/dodge/ims). The package enables

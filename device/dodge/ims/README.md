@@ -13,7 +13,7 @@ microphone released after each call, and an unattended boot and register
 on slot B (52 s, no failed unit). See
 [ADR 0001](../../../docs/adr/0001-ims-call-backend.md) and
 [ADR 0002](../../../docs/adr/0002-dodge-call-audio-profile.md).
-Known gaps: speakerphone and mute need callaudiod; CSFB fallback, a modem
+Known gaps: the Phone app does not place emergency calls; speakerphone and mute need callaudiod; CSFB fallback, a modem
 call with audio and a mid-call agent restart are not tested on the phone.
 
 Everything here is inert unless both `/etc/omamobile/modem-probe.enable`

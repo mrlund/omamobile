@@ -1,0 +1,13 @@
+diff --git a/implementations/main.cpp b/implementations/main.cpp
+index 605f932..9fde736 100644
+--- a/implementations/main.cpp
++++ b/implementations/main.cpp
+@@ -2228,7 +2228,7 @@ private:
+         }
+         isimOwed_ = app && !TakeIsimIdentity(*app) ? app : std::nullopt;
+         ctx_.id = cardId_;
+-        Log(std::format("SIM slot={} IMSI={} domain={}", sel->slot, info->imsi, ctx_.id.domain));
++        Log(std::format("SIM slot={} domain={}", sel->slot, ctx_.id.domain));
+         ctx_.smsOverIp = smsOverIp_;
+         if (smsOverIp_) LoadSmsParameters();
+         RefreshPani();
