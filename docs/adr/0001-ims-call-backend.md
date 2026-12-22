@@ -18,7 +18,7 @@
 - Known gaps: speakerphone and mute still need callaudiod (`AudioRouting`
   is false on dodge). The modem fallback (CSFB), a modem call with audio,
   and a mid-call agent restart are not tested on the phone.
-- Scope: the OnePlus 6 (dodge) and any phone whose ModemManager modem has no
+- Scope: the OnePlus 13 (dodge) and any phone whose ModemManager modem has no
   IMS voice of its own; nothing changes where there is no imsd.
 
 ## Context
