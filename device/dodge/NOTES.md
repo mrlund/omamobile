@@ -11,14 +11,14 @@ cellular) works behind an opt-in flag with a per-phone EFS restore (see
 this repository. Fingerprint, cameras and NFC are not started.
 
 Kernel: SoC stack lives in the contributor fork
-[`mrlund/linux-omarchy-mobile`, tag `dodge-v3-20261101`][dodge-kernel-tag]
-(`6cc4b65df980`; subsystem-split; gpu2 + IPA), on the `omamobile` base from
+[`mrlund/linux-omamobile`, tag `dodge-v4-20261220`][dodge-kernel-tag]
+(`367831f0d548`; s2idle, Oplus charging, IPA and IPsec), on the `omamobile` base from
 [omamobile/linux-omamobile](https://github.com/omamobile/linux-omamobile).
 Closed review history: [kernel #115](https://github.com/omamobile/linux-omamobile/pull/115).
 Device tree: `arch/arm64/boot/dts/qcom/sm8750-oneplus-dodge.dts`. Userspace:
 this tree's `device/dodge/` and `packages/omamobile-device-dodge` (0.1.0).
 
-[dodge-kernel-tag]: https://github.com/mrlund/linux-omarchy-mobile/tree/dodge-v3-20261101
+[dodge-kernel-tag]: https://github.com/mrlund/linux-omamobile/tree/dodge-v4-20261220
 
 Descriptor: `BOOT_METHOD=qcom-abl`, `OMAMOBILE_SLOT=b`,
 `UFS_RW="boot_b userdata"`. Omarchy runs on slot B; stock stays on slot A.
