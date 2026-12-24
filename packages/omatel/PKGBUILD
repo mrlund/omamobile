@@ -16,7 +16,7 @@
 # cross-compiles instead (omatel's bin/cross).
 pkgname=omatel-agent
 pkgver=0.2.4
-pkgrel=6
+pkgrel=7
 pkgdesc="Phone and Messages background service: rings, call log, SMS storage, notifications"
 arch=(aarch64)
 url="https://github.com/omamobile/omatel"
@@ -57,7 +57,7 @@ sha256sums=('e02986f33b70e89accb67bf62c4d4e1b695b2d12acc801008db80c1bf6242670'
             '97f2023a43798936c52db33b30be980a8e710b1143c32f6dde5c646d2417a946'
             '9f51a55ae112c662f46e94b3e9aa03889c473cd5b32a9b036642e5fa257e0f3d'
             '54c8fded527bd87cb6ee14964ebcb377c6c2bb6e4a00cb02d23bc01a4c801555'
-            '2d3002db25f003a16000f89757d3144f52b0b5f3bbdc859b11673cd7c4499a38')
+            'e9c121a8d26284bc71da9acad849d8de054a0473efbe5ff361a449e1b6a34842')
 
 prepare() {
   cd "omatel-$pkgver"
