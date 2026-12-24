@@ -106,7 +106,7 @@ index 8b7a63b..c15d8d7 100644
                  if let Ok(a) = sig.args() {
                      let call = ImsCall::from_dict(&a.call_uni, &a.info);
 diff --git a/apps/omatel-agent/tests/call_audio.rs b/apps/omatel-agent/tests/call_audio.rs
-index 61e846a..8bfc102 100644
+index 61e846a..33c6c2d 100644
 --- a/apps/omatel-agent/tests/call_audio.rs
 +++ b/apps/omatel-agent/tests/call_audio.rs
 @@ -143,6 +143,7 @@ async fn rig(before: Before) -> Rig {
@@ -117,6 +117,59 @@ index 61e846a..8bfc102 100644
          }),
      };
      let sys = system.connect().await.unwrap();
+@@ -266,7 +267,7 @@ async fn an_outgoing_call_switches_before_it_is_answered() {
+     // Unanswered: the profile comes back.
+     r.ims.remote_hangup(&uni).await.unwrap();
+     eventually(|| async { r.active() == SPEAKER }).await;
+-    assert!(!r.state.exists());
++    eventually(|| async { !r.state.exists() }).await;
+ }
+ 
+ #[tokio::test]
+@@ -276,7 +277,7 @@ async fn a_refused_dial_leaves_the_profile_alone() {
+     assert!(r.phone.dial("112").await.is_err());
+     assert!(r.phone.dial("abc").await.is_err());
+     assert_eq!(r.active(), SPEAKER);
+-    assert!(!r.state.exists());
++    eventually(|| async { !r.state.exists() }).await;
+     assert!(
+         !r.pactl_log()
+             .iter()
+@@ -298,7 +299,7 @@ async fn modem_call_uses_the_earpiece_and_restores() {
+     eventually(|| async { r.active() == EARPIECE }).await;
+     r.modem.remote_hangup(&path).await.unwrap();
+     eventually(|| async { r.active() == SPEAKER }).await;
+-    assert!(!r.state.exists());
++    eventually(|| async { !r.state.exists() }).await;
+     only_profiles(&r.pactl_log());
+ }
+ 
+@@ -312,14 +313,14 @@ async fn imsd_going_away_restores() {
+     eventually(|| async { r.active() == EARPIECE }).await;
+     r.ims.stop().await.unwrap();
+     eventually(|| async { r.active() == SPEAKER }).await;
+-    assert!(!r.state.exists());
++    eventually(|| async { !r.state.exists() }).await;
+ }
+ 
+ #[tokio::test]
+ async fn restarted_agent_restores_a_left_over_profile() {
+     let r = rig(Before::LeftOver).await;
+     eventually(|| async { r.active() == SPEAKER }).await;
+-    assert!(!r.state.exists());
++    eventually(|| async { !r.state.exists() }).await;
+     only_profiles(&r.pactl_log());
+ }
+ 
+@@ -349,7 +350,7 @@ async fn a_call_found_active_uses_the_earpiece() {
+     let uni = calls[0].id.trim_start_matches("ims:").to_string();
+     r.ims.remote_hangup(&uni).await.unwrap();
+     eventually(|| async { r.active() == SPEAKER }).await;
+-    assert!(!r.state.exists());
++    eventually(|| async { !r.state.exists() }).await;
+ }
+ 
+ #[tokio::test]
 @@ -361,11 +362,31 @@ async fn a_profile_chosen_during_the_call_stays() {
      r.phone.answer(&id).await.unwrap();
      r.call_is(&id, "active").await;
