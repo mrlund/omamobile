@@ -5,7 +5,7 @@ Calls over IMS on the dodge modem, with the userspace IMS client `imsd`
 (the `imsd` package, `net.catcrafts.IMS1` on the system bus) and the Phone
 app through `omatel-agent`, which places a call over IMS while imsd is
 registered and through ModemManager otherwise
-([ADR 0001](../../../docs/adr/0001-ims-call-backend.md)).
+([ADR 0001](../../../docs/adr/0001-ims-call-backend.md); the `omatel-agent` changes live in `omamobile/omatel`).
 
 **Works.** Tested on 2026-12-04 on TDC's network: VoLTE outgoing, incoming
 answered and incoming rejected, AMR-WB, automatic earpiece switching, the
@@ -56,12 +56,12 @@ remove the flag. Disabling leaves the `ims` bearer up until the next boot
 imsd plays the far end to PipeWire's default sink and records the default
 source. On dodge the earpiece is the card's `HiFi (Earpiece, Mic)` profile
 under the speaker amp's cap (`../audio/ucm2/OnePlus/dodge/HiFi.conf`,
-`SectionDevice."Earpiece"`). With omatel-agent 0.2.4-4 or later and
+`SectionDevice."Earpiece"`). With an `omatel-agent` build that includes
+the IMS backend and `OMATEL_CALL_PROFILE` support, plus
 `omatel-call-audio.conf` (installed by `install` as a user-unit drop-in),
-the agent switches to that profile once a call (IMS or modem) is active
-(on answer or dial, before imsd's media starts, from 0.2.4-5) and puts
-the previous profile back after the last call, also when imsd goes away
-or the agent restarts
+the agent switches to that profile on answer or dial (before imsd's media
+starts) and puts the previous profile back after the last call, also when
+imsd goes away or the agent restarts
 ([ADR 0002](../../../docs/adr/0002-dodge-call-audio-profile.md)). It sets
 no volume. Off: remove
 `/etc/systemd/user/omatel-agent.service.d/omamobile-call-audio.conf` and

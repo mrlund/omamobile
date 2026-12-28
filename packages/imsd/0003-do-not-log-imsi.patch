@@ -116,7 +116,7 @@ index 6dea8a7..7d51ff1 100644
  int StateOf(std::string_view s, int fallback) {
      if (s == "dialing") return StDialing;
 diff --git a/implementations/main.cpp b/implementations/main.cpp
-index 7b4ddd5..06595af 100644
+index 7b4ddd5..63700cb 100644
 --- a/implementations/main.cpp
 +++ b/implementations/main.cpp
 @@ -73,7 +73,7 @@ std::string EnvOr(const char* k, std::string d) {
@@ -137,6 +137,47 @@ index 7b4ddd5..06595af 100644
          ctx_.smsOverIp = smsOverIp_;
          if (smsOverIp_) LoadSmsParameters();
          RefreshPani();
+@@ -3502,7 +3502,7 @@ private:
+             else Log(std::format("Accept({}) ignored: no such ringing call", c.uni));
+         } else if (c.kind == Cmd::Kind::Dtmf) {
+             if (call_ && call_->Uni() == c.uni) Execute(call_->OnDtmf(c.arg));
+-            else Log(std::format("SendDtmf({}, '{}') ignored: no such call", c.uni, c.arg));
++            else Log(std::format("SendDtmf({}, {} tones) ignored: no such call", c.uni, c.arg.size()));
+         } else if (c.kind == Cmd::Kind::SendSms) {
+             QueueSms(c);
+         }
+@@ -3941,11 +3941,11 @@ private:
+     // then the write fails with EPIPE — SIGPIPE is ignored in main() — and
+     // the tones are lost with the call, which the reap ends.
+     void SendDtmfToMedia(const std::string& tones) {
+-        if (mediaCtl_ < 0) { Log(std::format("DTMF '{}' not sent: no control pipe to the media leg", tones)); return; }
++        if (mediaCtl_ < 0) { Log(std::format("DTMF of {} tones not sent: no control pipe to the media leg", tones.size())); return; }
+         const std::string line = std::format("dtmf {}\n", tones);
+         if (line.size() > PIPE_BUF) { Log(std::format("DTMF of {} tones not sent: longer than the control pipe's atomic write", tones.size())); return; }
+         const ssize_t n = write(mediaCtl_, line.data(), line.size());
+-        if (n != static_cast<ssize_t>(line.size())) Log(std::format("DTMF '{}' not sent: {}", tones, n < 0 ? std::strerror(errno) : "short write to the media leg"));
++        if (n != static_cast<ssize_t>(line.size())) Log(std::format("DTMF of {} tones not sent: {}", tones.size(), n < 0 ? std::strerror(errno) : "short write to the media leg"));
+     }
+ 
+     void CloseMediaCtl() {
+diff --git a/implementations/media.cpp b/implementations/media.cpp
+index fe0d82a..93014dc 100644
+--- a/implementations/media.cpp
++++ b/implementations/media.cpp
+@@ -1140,11 +1140,11 @@ int main(int argc, char** argv) {
+                     continue;
+                 }
+                 if (!line.starts_with("dtmf ")) {
+-                    std::println(std::cerr, "imsd-media: control line ignored: {}", line);
++                    std::println(std::cerr, "imsd-media: control line of {} bytes ignored", line.size());
+                 } else if (dtmfPt > 0) {
+                     dtmf.Queue(std::string_view(line).substr(5));
+                 } else {
+-                    std::println(std::cerr, "imsd-media: {} dropped: no telephone-event payload type (DTMF_PT)", line);
++                    std::println(std::cerr, "imsd-media: DTMF of {} tones dropped: no telephone-event payload type (DTMF_PT)", line.size() - 5);
+                 }
+             }
+         }
 diff --git a/implementations/ofonod.cpp b/implementations/ofonod.cpp
 index 8a84152..e719200 100644
 --- a/implementations/ofonod.cpp
@@ -254,6 +295,63 @@ index 8a84152..e719200 100644
  
  std::string EnvOr(const char* k, std::string d) {
      const char* v = std::getenv(k);
+diff --git a/interfaces/Imsd-Engine.cppm b/interfaces/Imsd-Engine.cppm
+index 17ff177..636f7a7 100644
+--- a/interfaces/Imsd-Engine.cppm
++++ b/interfaces/Imsd-Engine.cppm
+@@ -772,21 +772,21 @@ export namespace imsd::engine {
+             for (char c : tones) {
+                 const char u = static_cast<char>(std::toupper(static_cast<unsigned char>(c)));
+                 if (!((u >= '0' && u <= '9') || u == '*' || u == '#' || (u >= 'A' && u <= 'D'))) {
+-                    a.push_back(LogAct(std::format("call {}: DTMF '{}' dropped: '{}' is not a tone", uni_, tones, c)));
++                    a.push_back(LogAct(std::format("call {}: DTMF of {} tones dropped: invalid tone", uni_, tones.size())));
+                     return a;
+                 }
+                 sent += u;
+             }
+             if (sent.empty()) return a;
+             if (state_ != CallState::Active) {
+-                a.push_back(LogAct(std::format("call {}: DTMF '{}' dropped: the call is {}", uni_, sent, engine::StateStr(state_))));
++                a.push_back(LogAct(std::format("call {}: DTMF of {} tones dropped: the call is {}", uni_, sent.size(), engine::StateStr(state_))));
+                 return a;
+             }
+             if (!dtmfPt_) {
+-                a.push_back(LogAct(std::format("call {}: DTMF '{}' dropped: no telephone-event negotiated for this call", uni_, sent)));
++                a.push_back(LogAct(std::format("call {}: DTMF of {} tones dropped: no telephone-event negotiated for this call", uni_, sent.size())));
+                 return a;
+             }
+-            a.push_back(LogAct(std::format("call {}: DTMF '{}' -> media leg (telephone-event pt {})", uni_, sent, *dtmfPt_)));
++            a.push_back(LogAct(std::format("call {}: DTMF of {} tones -> media leg (telephone-event pt {})", uni_, sent.size(), *dtmfPt_)));
+             a.push_back(Action{Action::Type::SendDtmf, sent});
+             return a;
+         }
+@@ -1793,7 +1793,7 @@ export namespace imsd::engine {
+         if (std::ranges::any_of(callid, [](unsigned char c) { return c <= 0x20 || c == 0x7F; })) callid.clear();
+         const std::string from = imsd::sip::CallerId(message);
+         if (!ctype.contains(imsd::msg::SmsContentType)) {
+-            r.actions.push_back(SmsAction{SmsAction::Type::Log, std::format("MESSAGE from {} ({}, {} bytes):\n{}", from, ctype.empty() ? "no content type" : ctype, body.size(), body)});
++            r.actions.push_back(SmsAction{SmsAction::Type::Log, std::format("MESSAGE from {} ({}, {} bytes)", from, ctype.empty() ? "no content type" : ctype, body.size())});
+             return r;
+         }
+         if (!ctx.smsOverIp) {
+@@ -1804,7 +1804,7 @@ export namespace imsd::engine {
+         std::span<const std::uint8_t> bytes(reinterpret_cast<const std::uint8_t*>(body.data()), body.size());
+         r.rp = imsd::sms::ParseRp(bytes, true);
+         if (!r.rp) {
+-            r.actions.push_back(SmsAction{SmsAction::Type::Log, std::format("MESSAGE from {} with {} bytes that are no RP message: {}", from, body.size(), imsd::util::ToHex(bytes))});
++            r.actions.push_back(SmsAction{SmsAction::Type::Log, std::format("MESSAGE from {} with {} bytes that are no RP message", from, body.size())});
+             return r;
+         }
+         const imsd::sms::Rp& rp = *r.rp;
+@@ -1904,7 +1904,7 @@ export namespace imsd::engine {
+             case imsd::sms::TpduKind::SubmitReport:
+                 break;
+         }
+-        r.actions.push_back(SmsAction{SmsAction::Type::Log, std::format("RP-DATA from {} whose TPDU is unusable ({} bytes: {}): RP-ERROR", sc, rp.tpdu.size(), imsd::util::ToHex(rp.tpdu))});
++        r.actions.push_back(SmsAction{SmsAction::Type::Log, std::format("RP-DATA from {} whose TPDU is unusable ({} bytes): RP-ERROR", sc, rp.tpdu.size())});
+         report(imsd::sms::BuildRpError(rp.mr, imsd::sms::RpCauseInvalidMandatoryInformation, imsd::sms::DeliverReportError(imsd::sms::FcsTpduNotSupported)), "delivery report RP-ERROR");
+         return r;
+     }
 diff --git a/interfaces/Imsd-Util.cppm b/interfaces/Imsd-Util.cppm
 index 3578ba9..b8fe057 100644
 --- a/interfaces/Imsd-Util.cppm
@@ -367,6 +465,67 @@ index 3578ba9..b8fe057 100644
 +        return out;
 +    }
  }
+diff --git a/tests/Engine/main.cpp b/tests/Engine/main.cpp
+index 1ee15da..7b96e4e 100644
+--- a/tests/Engine/main.cpp
++++ b/tests/Engine/main.cpp
+@@ -293,7 +293,7 @@ int main() {
+         auto adt = m.OnDtmf("1");
+         Check(!Has(adt, Action::Type::SendDtmf), "no telephone-event negotiated: no SendDtmf");
+         const Action* dtLog = Find(adt, Action::Type::Log);
+-        Check(dtLog && dtLog->text == "call ims-call-1: DTMF '1' dropped: no telephone-event negotiated for this call", "...and the line says so");
++        Check(dtLog && dtLog->text == "call ims-call-1: DTMF of 1 tones dropped: no telephone-event negotiated for this call", "...and the line says so without logging the tone");
+ 
+         // media leg exits code 3 (downlink dried up) -> BYE + terminated
+         auto amx = m.OnMediaExit(3);
+@@ -316,7 +316,7 @@ int main() {
+         auto early = m.OnDtmf("1");
+         Check(!Has(early, Action::Type::SendDtmf), "DTMF while dialing: not sent");
+         const Action* earlyLog = Find(early, Action::Type::Log);
+-        Check(earlyLog && earlyLog->text == "call ims-call-1d: DTMF '1' dropped: the call is dialing", "...the line names the state");
++        Check(earlyLog && earlyLog->text == "call ims-call-1d: DTMF of 1 tones dropped: the call is dialing", "...the line names the state without logging the tone");
+         auto a200 = m.OnInviteResponse(R200Sdp(m.CallId(), std::format("{}m=audio 6004 RTP/AVP 97 98 100\r\na=rtpmap:97 AMR-WB/16000/1\r\na=rtpmap:98 telephone-event/16000\r\na=rtpmap:100 telephone-event/8000\r\n", SdpHead)));
+         const Action* media = Find(a200, Action::Type::StartMedia);
+         Check(media && media->media.dtmfPt == 98, "the leg carries the answer's telephone-event pt at the codec's clock (98, not the narrowband 100)");
+@@ -326,11 +326,11 @@ int main() {
+         const Action* dt = Find(sent, Action::Type::SendDtmf);
+         Check(dt && dt->text == "12#*A", "active + negotiated: SendDtmf with the tones, letters upper-cased");
+         const Action* dtLog = Find(sent, Action::Type::Log);
+-        Check(dtLog && dtLog->text == "call ims-call-1d: DTMF '12#*A' -> media leg (telephone-event pt 98)", "...and the line names the pt");
++        Check(dtLog && dtLog->text == "call ims-call-1d: DTMF of 5 tones -> media leg (telephone-event pt 98)", "...and the line names the count and pt without the tones");
+         auto bad = m.OnDtmf("1x");
+         Check(!Has(bad, Action::Type::SendDtmf), "a character that is no tone: nothing sent, not even the '1'");
+         const Action* badLog = Find(bad, Action::Type::Log);
+-        Check(badLog && badLog->text == "call ims-call-1d: DTMF '1x' dropped: 'x' is not a tone", "...the line names the character");
++        Check(badLog && badLog->text == "call ims-call-1d: DTMF of 2 tones dropped: invalid tone", "...the line logs only the count");
+         Check(m.OnDtmf("").empty(), "an empty string: nothing, silently");
+         const std::string atMost(DtmfMaxTones, '1');
+         auto most = m.OnDtmf(atMost);
+@@ -2285,7 +2285,8 @@ int main() {
+             Reassembler re;
+             auto r = OnSmsMessage(c, rng, inbound("011507911356131313F30002FFFF"), re, nullptr, sub, 5.0);
+             const auto* rep = findSms(r.actions, SmsAction::Type::SendClient);
+-            Check(r.response.starts_with("SIP/2.0 200 OK") && rep && imsd::sip::Body(rep->text) == std::string("\x04\x15\x01\x60\x41\x03\x00\xB0\x00", 9) && !hasSms(r.actions, SmsAction::Type::Received), "inbound: an unusable TPDU is acknowledged with an RP-ERROR (cause 96, TP-FCS B0)");
++            const auto* rLog = findSms(r.actions, SmsAction::Type::Log);
++            Check(r.response.starts_with("SIP/2.0 200 OK") && rep && imsd::sip::Body(rep->text) == std::string("\x04\x15\x01\x60\x41\x03\x00\xB0\x00", 9) && !hasSms(r.actions, SmsAction::Type::Received) && rLog && rLog->text.contains("2 bytes") && !rLog->text.contains("ffff"), "inbound: an unusable TPDU is acknowledged with an RP-ERROR (cause 96, TP-FCS B0) and logs only the byte count");
+             auto rs = OnSmsMessage(c, rng, inbound("011607911356131313F3000102"), re, nullptr, sub, 5.2);
+             const auto* reps = findSms(rs.actions, SmsAction::Type::SendClient);
+             Check(rs.response.starts_with("SIP/2.0 200 OK") && reps && imsd::sip::Body(reps->text) == std::string("\x04\x16\x01\x60\x41\x03\x00\xB0\x00", 9) && !hasSms(rs.actions, SmsAction::Type::StatusReport), "inbound: a status report that does not parse gets the same RP-ERROR");
+@@ -2293,10 +2294,12 @@ int main() {
+             const auto* rept = findSms(rt.actions, SmsAction::Type::SendClient);
+             Check(rt.response.starts_with("SIP/2.0 200 OK") && rept && imsd::sip::Body(rept->text) == std::string("\x04\x17\x01\x60\x41\x03\x00\xB0\x00", 9) && !hasSms(rt.actions, SmsAction::Type::Received), "inbound: a TPDU of the submit-report type gets the same RP-ERROR");
+             auto r2 = OnSmsMessage(c, rng, inbound("07"), re, nullptr, sub, 6.0);
+-            Check(r2.response.starts_with("SIP/2.0 200 OK") && !r2.rp && hasSms(r2.actions, SmsAction::Type::Log) && !hasSms(r2.actions, SmsAction::Type::SendClient), "inbound: a body that is no RP message: 200 and the log");
++            const auto* r2Log = findSms(r2.actions, SmsAction::Type::Log);
++            Check(r2.response.starts_with("SIP/2.0 200 OK") && !r2.rp && r2Log && r2Log->text.contains("1 bytes") && !r2Log->text.contains("07") && !hasSms(r2.actions, SmsAction::Type::SendClient), "inbound: a body that is no RP message: 200 and logs only the byte count");
+             const std::string plain = "MESSAGE sip:me@ims SIP/2.0\r\nVia: SIP/2.0/TCP [2001:db8::105]:6000;branch=z9hG4bKn2\r\nFrom: <sip:x@ims>;tag=1\r\nTo: <sip:me@ims>\r\nCall-ID: t1@net\r\nCSeq: 1 MESSAGE\r\nContent-Type: text/plain\r\nContent-Length: 2\r\n\r\nhi";
+             auto r3 = OnSmsMessage(c, rng, plain, re, nullptr, sub, 7.0);
+-            Check(r3.response.starts_with("SIP/2.0 200 OK") && !r3.rp && hasSms(r3.actions, SmsAction::Type::Log) && findSms(r3.actions, SmsAction::Type::Log)->text.contains("hi"), "inbound: a page-mode text is 200'd and logged with its body");
++            const auto* r3Log = findSms(r3.actions, SmsAction::Type::Log);
++            Check(r3.response.starts_with("SIP/2.0 200 OK") && !r3.rp && r3Log && r3Log->text.contains("2 bytes") && !r3Log->text.contains("hi"), "inbound: a page-mode text is 200'd and logged with only its byte count");
+         }
+         // the store's record codec
+         {
 diff --git a/tests/Util/main.cpp b/tests/Util/main.cpp
 index 15b1925..9c7d6c1 100644
 --- a/tests/Util/main.cpp

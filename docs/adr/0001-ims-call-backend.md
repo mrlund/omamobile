@@ -80,10 +80,11 @@ call id). The agent:
 
 `org.omamobile.Phone1` is unchanged and the Phone app knows nothing of the
 backends: call ids stay opaque (`ims:<id>` beside the modem's paths).
-`OMATEL_IMS=0` turns the seam off. The work is in omatel
-(`crates/omatel-mm/src/ims.rs`, `apps/omatel-agent/src/ims.rs`,
-`calls.rs`) and is tested on the desktop against a mock imsd and the
-existing mock ModemManager (`apps/omatel-agent/tests/ims.rs`).
+`OMATEL_IMS=0` turns the seam off. The work goes to `omamobile/omatel`
+rather than into `packages/omatel` patches (`crates/omatel-mm/src/ims.rs`,
+`apps/omatel-agent/src/ims.rs`, `calls.rs`) and is tested on the desktop
+against a mock imsd and the existing mock ModemManager
+(`apps/omatel-agent/tests/ims.rs`).
 
 At boot (`device/dodge/ims/`): `omamobile-ims-pdn.service` brings the `ims`
 bearer up after `omamobile-modem-online` and ModemManager, and imsd's

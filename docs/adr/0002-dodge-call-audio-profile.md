@@ -72,8 +72,10 @@ What the candidates do (read 2026-12-04):
 
 ## Decision
 
-Use the agent's existing seam. When callaudiod is not on the session bus
-and `OMATEL_CALL_PROFILE` names a card profile, `audio::call_mode`
+Use the agent's existing seam. The change goes to `omamobile/omatel`
+rather than into `packages/omatel` patches. When callaudiod is not on the
+session bus and `OMATEL_CALL_PROFILE` names a card profile,
+`audio::call_mode`
 (omatel `apps/omatel-agent/src/audio.rs:103`, commit "agent: switch to the
 device's call profile when callaudiod doesn't run") switches the card that
 offers it to that profile with `pactl set-card-profile` (PipeWire's pulse

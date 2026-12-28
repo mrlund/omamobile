@@ -17,6 +17,10 @@ device/dodge/ims). Known gaps: speakerphone and mute need callaudiod;
 CSFB fallback, a modem call with audio and a mid-call agent restart are
 not tested on the phone.
 
+Emergency numbers: `omatel-agent` and the Phone app do not place emergency
+calls, but `imsd` itself does attempt emergency numbers when another
+program asks it to over `net.catcrafts.IMS1`.
+
 Patches on 1.2.5 (dodge):
 
 - **0001** USIM AKA through QMI UIM Authenticate (`imsd-uim-auth`, a small
@@ -27,6 +31,18 @@ Patches on 1.2.5 (dodge):
   it the recorder kept the microphone after a call (an inherited ignored
   SIGPIPE; `sudo` killed without the recorder under it). `tests/Proc`
   covers it and runs in `check()` with the other nine suites.
+- **0003** (pkgrel 6–7) keep subscriber identities and call/message secrets
+  out of the journal: `RedactLog` masks every `Log()` line in `imsd`,
+  `imsd-dialerd` and `imsd-ofonod` (IMSI, IMEI, private/public identities,
+  self AOR, P-Associated-URIs and phone numbers become `<redacted>`), and
+  DTMF tones, non-SMS SIP `MESSAGE` bodies, and raw RP/TPDU hex bytes log
+  only their tone or byte count. Covered by `tests/Util` and `tests/Engine`.
+- **0004** (pkgrel 7) remove the hardcoded `+31` Dutch rewrite for 0-prefixed
+  numbers in `RuriFor`, so non-Dutch national numbers (such as UK `07700...`)
+  are not dialled as `+31...`. National-to-E.164 conversion belongs in the
+  caller (`omatel-agent`) using the phone's region. Covered by
+  `tests/Messages`.
 
-Build: `tools/build-packages packages/imsd`, or the container's makepkg
-with `--check`. Needs an ESP/xfrm-capable kernel at run time.
+Build: `tools/build-packages packages/imsd` (named-only in
+`tools/build-packages`), or the container's makepkg with `--check`. Needs
+an ESP/xfrm-capable kernel at run time.
