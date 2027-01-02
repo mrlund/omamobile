@@ -636,6 +636,18 @@ Item {
       }
     }
   }
+  Loader {
+    id: wakeLink
+    source: Qt.resolvedUrl("../omamobile.bar/WakeLinkClient.qml")
+  }
+  readonly property bool wakeWaking: !!(wakeLink.item && wakeLink.item.waking)
+  Connections {
+    target: wakeLink.item
+    function onWakingChanged() {
+      if (wakeLink.item && wakeLink.item.waking) blPower.reload()
+    }
+  }
+
   // The app drawer covers it once fully open (on GPU backends its surface
   // stays mapped, while under software rendering it maps on warm/gesture;
   // either way it has no openlayer event to go by; drawerProgress below).
@@ -1545,8 +1557,12 @@ Item {
       border.color: Commons.Color.accent
     }
 
+    // By what the cells are, not by the items: a turn makes a new array of
+    // items, several times over as the width and the height change, and each
+    // one built every tile and widget again, the icons loading anew.
+    readonly property string cellKeys: HomeModel.cellKeys(items)
     Repeater {
-      model: page.items
+      model: page.cellKeys === "" ? [] : page.cellKeys.split("\n")
       delegate: Cell { owner: page }
     }
   }
@@ -1556,8 +1572,17 @@ Item {
   component Cell: Item {
     id: cell
 
-    required property var modelData
+    required property int index
     property var owner: null
+    // The page's item in this cell's place. When the items themselves
+    // change, the cell keeps its last one until the Repeater drops it.
+    readonly property var held: ({ key: null, item: null })
+    readonly property var modelData: {
+      var item = owner.items[index]
+      var key = item ? HomeModel.cellKeys([item]) : null
+      if (item && (held.key === null || held.key === key)) { held.key = key; held.item = item }
+      return held.item
+    }
     readonly property bool isWidget: modelData.kind === "widget"
 
     property real dragX: 0
@@ -1626,8 +1651,10 @@ Item {
         item.home = root
         item.entry = Qt.binding(function() { return cell.modelData })
         item.editing = Qt.binding(function() { return root.editing })
-        // Widgets stop their timers while nobody can see them.
-        if ("shown" in item) item.shown = Qt.binding(function() { return cell.shown })
+        // Widgets stop their timers while nobody can see them, and pulse off
+        // on logind wake so SystemClock re-reads wall time without dropping
+        // Home's Back handler or pausing Owl.
+        if ("shown" in item) item.shown = Qt.binding(function() { return cell.shown && !root.wakeWaking })
       }
     }
 

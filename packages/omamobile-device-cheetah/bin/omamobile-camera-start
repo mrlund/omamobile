@@ -26,7 +26,8 @@
 # only does that check.
 set -uo pipefail
 
-marker=/var/lib/omamobile/camera-start-started
+marker=${OMAMOBILE_CAMERA_MARKER:-/var/lib/omamobile/camera-start-started}
+csis=${OMAMOBILE_CAMERA_CSIS:-/sys/bus/platform/devices/1a460000.csis}
 dt=${OMAMOBILE_DT_BASE:-/sys/firmware/devicetree/base}
 fw=${OMAMOBILE_FW_DIR:-/usr/lib/firmware}
 log() { echo "omamobile-camera: $*"; }
@@ -61,7 +62,7 @@ if [[ -e $marker ]]; then
   log "after checking the previous boot's log, retry with: omamobile-camera-start --retry"
   exit 0
 fi
-if [[ ! -e /sys/bus/platform/devices/1a460000.csis ]]; then
+if [[ ! -e $csis ]]; then
   log "the camera receiver is not enabled in this DTB; nothing to do"
   exit 0
 fi

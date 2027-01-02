@@ -178,7 +178,7 @@ existed finds them under "Add tiles" too.
 | Dictation | The voice bar (omamobile.voice: `omamobile-voice start`, a second tap `omamobile-voice done`); a start puts the sheet away so the words land in the app underneath. Its chevron (and a long press) opens the voice settings, as Wi-Fi's and Bluetooth's open their pages. "Listening" while it records, "Transcribing…" after. voxtype is an optional Omarchy install (Install > AI > Dictation): "Not installed" without it, "Not running" while `voxtype.service` (user) is inactive |
 | Keyboard | Shows or folds the on-screen keyboard (squeekboard's `sm.puri.OSK0` `SetVisible`); "No keyboard" without it on the session bus |
 | Fingerprint | Opens fingerprint setup (`omamobile.fingerprint`); the status counts this user's fingerprints through fprintd (`omamobile-fp-enroll list`); "No sensor" without fprintd or its device |
-| Brightness slider | `brightnessctl --class=backlight` (the panel backlight; dimmed when there is none) |
+| Brightness slider | `brightnessctl` on the display `omarchy-hw-display` names, or `--class=backlight` when it names none (dimmed when there is no backlight) |
 | Volume slider | PipeWire default sink; tap the speaker glyph to mute |
 
 Tiles whose backend is missing render a dimmed glyph and name over a readable reason ("No modem",

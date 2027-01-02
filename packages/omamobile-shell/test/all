@@ -471,6 +471,14 @@ if command -v node >/dev/null; then
   done
   node test/gesture-model.js >/dev/null || { node test/gesture-model.js | grep -v '^ok'; fail "home and drawer gesture rules"; }
   node test/wifi-model.js || fail "Wi-Fi model"
+  rc=0; out=$(python3 -B test/wifi-scroll.py 2>&1) || rc=$?
+  if [[ $rc == 77 ]]; then
+    pass "Wi-Fi scroll preservation # SKIP no qmltestrunner"
+  elif [[ $rc != 0 ]]; then
+    printf '%s\n' "$out" | grep -vE '^(PASS|QDEBUG)' >&2; fail "Wi-Fi scroll preservation (test/wifi-scroll.py)"
+  else
+    pass "Wi-Fi scroll preservation: anchored row survives scan adds, drops, and reorders"
+  fi
   node test/bluetooth-model.js || fail "Bluetooth model"
   node test/sensor-model.js || fail "fingerprint sensor model"
   node test/tiles-model.js || fail "quick-settings tile layout"
@@ -838,7 +846,7 @@ pass "OWL built-ins"
 # or call card covers the home screen and the panel is on); OWL widgets run
 # their sources, `every` and frames from it, the built-ins their timers.
 grep -c 'readonly property bool shown: root.pageShown(owner.index)' "$home" >/dev/null || fail "each cell knows whether it shows"
-grep -c 'if ("shown" in item) item.shown = Qt.binding(function() { return cell.shown })' "$home" >/dev/null || fail "widgets get shown"
+grep -c 'if ("shown" in item) item.shown = Qt.binding(function() { return cell.shown && !root.wakeWaking })' "$home" >/dev/null || fail "widgets get shown"
 grep -c 'readonly property bool homeShown: HomeModel.homeShown(owlPanelOff, appOnScreen, coveringLayers)' "$home" >/dev/null || fail "the home screen knows when it is covered"
 grep -c 'root.coveringLayers = HomeModel.layersAfter(root.coveringLayers, event.name, event.data)' "$home" >/dev/null || fail "the drawer and recent apps cover the home screen"
 grep -c 'readonly property bool pagesMoving: !!pager && pager.swiping' "$home" >/dev/null || fail "neighbour pages show while swiping"
@@ -1481,8 +1489,13 @@ bash test/osk-guard.sh || fail "omamobile-osk-guard"
 bash -n bin/omamobile-osk || fail "omamobile-osk parses"
 bash test/osk.sh || fail "omamobile-osk"
 grep -cx 'ExecStart=/usr/bin/omamobile-osk' systemd/user/mobi.phosh.OSK-omamobile.conf >/dev/null &&
+  grep -cx 'PartOf=graphical-session.target' systemd/user/mobi.phosh.OSK-omamobile.conf >/dev/null &&
+  grep -cx 'After=graphical-session.target' systemd/user/mobi.phosh.OSK-omamobile.conf >/dev/null &&
+  grep -cx 'Restart=on-failure' systemd/user/mobi.phosh.OSK-omamobile.conf >/dev/null &&
+  grep -cx 'RestartSec=1' systemd/user/mobi.phosh.OSK-omamobile.conf >/dev/null &&
+  ! grep -qE '^StartLimit(IntervalSec|Burst)=' systemd/user/mobi.phosh.OSK-omamobile.conf &&
   grep -c 'systemd/user/mobi.phosh.OSK-omamobile.conf "$destination/usr/lib/systemd/user/mobi.phosh.OSK.service.d/omamobile.conf"' install >/dev/null ||
-  fail "squeekboard's user unit runs the chosen keyboard"
+  fail "squeekboard's user unit runs the chosen keyboard tied to graphical-session.target"
 grep -c 'omarchy-done ensure omamobile-menu-keyboard' bin/omamobile-setup-user >/dev/null || fail "Setup > Keyboard in Omarchy's menu"
 bash -n bin/omamobile-onboarding || fail "omamobile-onboarding parses"
 bash test/onboarding-fingerprint.sh || fail "omamobile-onboarding's fingerprint offer"
@@ -1679,5 +1692,13 @@ elif [[ $rc != 0 ]]; then
   printf '%s\n' "$out" >&2; fail "Back threshold feedback"
 else
   pass "Back threshold feedback: once per gesture, both edges and retreat"
+fi
+rc=0; out=$(python3 -B test/clock-wake.py 2>&1) || rc=$?
+if [[ $rc == 77 ]]; then
+  pass "system clock wake refresh # SKIP no qmltestrunner"
+elif [[ $rc != 0 ]]; then
+  printf '%s\n' "$out" | grep -vE '^(PASS|QDEBUG)' >&2; fail "system clock wake refresh (test/clock-wake.py)"
+else
+  pass "system clock wake refresh (Bar, QuickSettings, Home widgets, countdown)"
 fi
 env -u OMAMOBILE_POWER_KEY_ANDROID bash test/power-overlap.sh || fail "overlapping power-key presses"

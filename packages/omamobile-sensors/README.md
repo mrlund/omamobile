@@ -18,6 +18,25 @@ It provides and conflicts with `iio-sensor-proxy`, whose daemon would take
 the same bus name. `monitor-sensor` (from iio-sensor-proxy's source) works
 against it.
 
+## Gestures (`org.omamobile.SensorProxy.Gestures1`)
+
+Gestures the AoC detects by itself, also while the phone sleeps; one that is
+claimed wakes it. Object `/net/hadess/SensorProxy/Gestures` on
+`net.hadess.SensorProxy` (system bus):
+
+| Member | |
+|---|---|
+| `ClaimGesture(s gesture)` | starts the detector, if this is its first claim. Refused (`AccessDenied`) while the gesture's switch is off |
+| `ReleaseGesture(s gesture)` | ends this bus name's claim; so does leaving the bus |
+| `Gesture(s gesture)` | signal, only to those who claimed it, each time it is seen |
+| `Gestures` as | property: what this phone's AoC offers of `pickup` and `double-twist` |
+
+The switch is a file in the caller's home, `~/.config/omamobile/pickup-wake` for
+`pickup`, and it decides for every program. Taking it away ends the claims the
+next time the gesture is seen.
+
+`omamobile-doubletap` (omamobile-shell) uses `pickup` to wake the screen.
+
 ## Gyroscope stream (`org.omamobile.SensorProxy.Gyro1`)
 
 For the camera's video stabilisation: every gyroscope sample, at up to
@@ -38,11 +57,12 @@ A claim also ends when the client closes its socket or leaves the bus, and
 the gyroscope stops with the last claim: it draws no power while nobody
 reads it.
 
-**While the phone is locked the stream is silent** and the gyroscope is off:
+**While the phone is locked both streams are silent** (gyroscope and
+accelerometer) and the sensors are off:
 raw motion can give away what is typed on the screen, the PIN included. The
 claim stays, and the records go on after the unlock (`seq` without a gap, the
 timestamps with one). The proxy asks Hyprland (`j/locked` on its request
-socket) every 250 ms while a stream is claimed, and takes no answer, or one it
+socket) every 250 ms while either stream is claimed, and takes no answer, or one it
 can't read, for locked: without a running Hyprland there is no stream. Up to
 about 250 ms of motion can still go out after the screen locks. The udev rule
 keeps `/dev/acd-com.google.usf` for root, which the AoC driver opens to
@@ -149,6 +169,21 @@ axes is the camera's side (its rotation in the device tree).
 
 Needs the AoC running (`omamobile-aoc.service` in omamobile-device-cheetah).
 Bring-up: `device/cheetah/AOC-PLAN.md`, stage C6.
+
+### Accelerometer stream (`org.omamobile.SensorProxy.Accel1`)
+
+The same for every accelerometer sample, for programs that need the motion
+itself and not only which way up the phone is: object
+`/net/hadess/SensorProxy/Accelerometer`, with `ClaimAccelerometer`,
+`ReleaseAccelerometer` and `HasAccelerometer`. Rates, records, timestamps and
+the end of a claim are as above; `x`, `y`, `z` are in m/s² in the same axes
+and, as on Android, include gravity: a phone lying on its back reads about
++9.8 on z. It runs beside the slow readings that auto-rotate claims
+(`net.hadess.SensorProxy`), which stay as they are.
+
+```sh
+omamobile-gyro --accel --stats --duration 5
+```
 
 ### Proximity behind a replacement display
 

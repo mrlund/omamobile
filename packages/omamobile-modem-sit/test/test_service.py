@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import struct
 import socket
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import Mock, MagicMock, patch
@@ -637,3 +638,51 @@ class RefusedAudioTests(unittest.TestCase):
         self.assertIsNone(svc.audio)
         self.assertFalse(svc.muted)
         self.assertIn('earpiece mode off', svc.audio_error)
+
+
+class MuteTests(unittest.TestCase):
+    """The status says "muted" only if the mixer has muted the microphone."""
+
+    def setUp(self):
+        self.service = app_service.Service.__new__(app_service.Service)
+        self.service.audio = MagicMock()
+        self.service.audio_error = ''
+        self.service.muted = False
+        self.service.subscribers = []
+        # What status() needs besides the audio is not the point here.
+        self.service.status = lambda: dict(audio=dict(mute=self.service.muted))
+
+    def ask(self, value):
+        """One request over the socket, as a client sends it."""
+        ours, theirs = socket.socketpair()
+        with ours, theirs:
+            ours.settimeout(5)
+            ours.sendall(json.dumps(dict(action='audio', what='mute', value=value)).encode() + b'\n')
+            app_service.serve_one(self.service, theirs, {os.getuid()})
+            return json.loads(ours.recv(4096))
+
+    def test_mute_and_unmute(self):
+        self.assertEqual(self.ask('on'), dict(ok=True, result=dict(mute=True)))
+        self.assertTrue(self.service.muted)
+        self.assertEqual(self.ask('off'), dict(ok=True, result=dict(mute=False)))
+        self.assertFalse(self.service.muted)
+        self.assertEqual([c.args for c in self.service.audio.mixer.call_args_list],
+                         [('cset', 'Incall Mic Mute', '1'), ('cset', 'Incall Mic Mute', '0')])
+
+    def test_a_refused_mute_changes_nothing(self):
+        self.service.audio.mixer.side_effect = RuntimeError('voice mixer operation failed')
+        self.assertFalse(self.ask('on')['ok'])
+        self.assertFalse(self.service.muted)
+        self.service.muted = True
+        self.assertFalse(self.ask('off')['ok'])
+        self.assertTrue(self.service.muted)
+
+    def test_a_mixer_that_hangs_counts_as_open_and_does_not_stop_the_service(self):
+        self.service.audio.mixer.side_effect = subprocess.TimeoutExpired('amixer', 10)
+        for before in (False, True):
+            self.service.muted = before
+            for value in ('on', 'off'):
+                answer = self.ask(value)
+                self.assertFalse(answer['ok'])
+                self.assertIn('did not answer', answer['error'])
+                self.assertFalse(self.service.muted)

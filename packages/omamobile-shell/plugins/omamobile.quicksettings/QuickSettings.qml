@@ -670,8 +670,15 @@ Item {
   }
 
 
+  Loader {
+    id: wakeLink
+    source: Qt.resolvedUrl("../omamobile.bar/WakeLinkClient.qml")
+  }
+
   SystemClock {
     id: clock
+    objectName: "quickSettingsClock"
+    enabled: root.opened && !(wakeLink.item && wakeLink.item.waking)
     precision: SystemClock.Minutes
   }
 
@@ -1373,9 +1380,12 @@ Item {
 
   // ---------------------------------------------------------------- brightness
 
-  // The panel backlight through brightnessctl's backlight class, the device
-  // a phone actually has. No backlight (a desktop with only external
-  // monitors) leaves the row dimmed.
+  // The panel backlight through omarchy-hw-display (the device the shell names
+  // for this phone), the same resolution omamobile-settings' display.sh uses,
+  // falling back to brightnessctl's backlight class. On the Mi 8 the class
+  // alone can pick the WLED, which drives nothing, instead of the DCS panel
+  // backlight; the named device dims the panel. No backlight (a desktop with
+  // only external monitors) leaves the row dimmed.
   QtObject {
     id: brightness
 
@@ -1395,7 +1405,7 @@ Item {
 
     function flush() {
       if (pendingPercent < 0) return
-      brightnessWrite.command = ["brightnessctl", "--class=backlight", "--quiet", "set", pendingPercent + "%"]
+      brightnessWrite.command = ["sh", "-c", "dev=$(omarchy-hw-display 2>/dev/null || true); if [ -n \"$dev\" ]; then exec brightnessctl -d \"$dev\" --quiet set \"$1%\"; else exec brightnessctl --class=backlight --quiet set \"$1%\"; fi", "sh", pendingPercent + ""]
       pendingPercent = -1
       brightnessWrite.running = true
     }
@@ -1403,7 +1413,7 @@ Item {
 
   Process {
     id: brightnessRead
-    command: ["brightnessctl", "--class=backlight", "--machine-readable", "info"]
+    command: ["sh", "-c", "dev=$(omarchy-hw-display 2>/dev/null || true); if [ -n \"$dev\" ]; then exec brightnessctl -d \"$dev\" --machine-readable info; else exec brightnessctl --class=backlight --machine-readable info; fi"]
     stdout: StdioCollector {
       waitForEnd: true
       onStreamFinished: {

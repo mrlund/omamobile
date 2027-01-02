@@ -42,6 +42,10 @@ MPSS, the SIM online, ModemManager and the internet bearer. Then:
 
 ## The switch (not done by anything here)
 
+Only with an `omatel-agent` that has the IMS backend (omamobile/omatel#21).
+The packaged 0.2.4 doesn't: imsd would register and take incoming calls,
+and the phone wouldn't ring for them.
+
 ```
 touch /etc/omamobile/ims.enable
 systemctl enable omamobile-ims-pdn.service imsd.service

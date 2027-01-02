@@ -1093,8 +1093,17 @@ class Service:
                 raise RuntimeError('Speakerphone routing is not configured yet')
             if request.get('what') != 'mute' or request.get('value') not in ('on', 'off'):
                 raise ValueError('Invalid audio command')
-            self.muted = request['value'] == 'on'
-            self.audio.mixer('cset', 'Incall Mic Mute', '1' if self.muted else '0')
+            # The status must never say "muted" while the other side may hear
+            # the caller: only what the mixer has taken counts.
+            mute = request['value'] == 'on'
+            try:
+                self.audio.mixer('cset', 'Incall Mic Mute', '1' if mute else '0')
+            except subprocess.TimeoutExpired:
+                # Nobody knows whether it was written: count it as open. It
+                # must not leave the main loop either, that ends the call.
+                self.muted = False
+                raise RuntimeError('The microphone control did not answer') from None
+            self.muted = mute
             return self.status()['audio']
         if action == 'dtmf':
             call = self.calls.get(str(request.get('id')))
