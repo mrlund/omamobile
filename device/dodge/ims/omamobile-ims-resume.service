@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# After sleep, restart imsd if the IMS PDN is gone
+# (device/dodge/ims/README.md). suspend.target, hibernate.target,
+# hybrid-sleep.target and suspend-then-hibernate.target are reached after
+# resume. sleep.target is reached before sleep, and is not used here.
+# The helper is a no-op while imsd is inactive or the IMS interface still
+# has the address ims-pdn-up.sh recorded.
+#
+# Inert unless the dodge modem flag and the IMS flag exist, like
+# omamobile-ims-pdn.service. Not enabled by install; see the README.
+[Unit]
+Description=dodge IMS PDN recovery after suspend
+ConditionPathExists=/etc/omamobile/modem-probe.enable
+ConditionPathExists=/etc/omamobile/ims.enable
+After=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/omamobile/omamobile-ims-resume
+
+[Install]
+WantedBy=suspend.target hibernate.target hybrid-sleep.target suspend-then-hibernate.target

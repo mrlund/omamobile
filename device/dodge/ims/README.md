@@ -20,7 +20,7 @@ Everything here is inert unless both `/etc/omamobile/modem-probe.enable`
 (the dodge modem, [../modem/README.md](../modem/README.md)) and
 `/etc/omamobile/ims.enable` exist, and only on a kernel with ESP and
 `xfrm_user` (fork kernel tag `dodge-v4-20261220` or later; the released kernels have
-neither, and the units are then skipped). `install` copies the units and enables nothing.
+neither, and the units are then skipped). `install` copies the units and the resume helper, and enables nothing.
 
 ## Boot sequence (both flags, an IPsec-capable kernel)
 
@@ -40,6 +40,23 @@ MPSS, the SIM online, ModemManager and the internet bearer. Then:
     registered, else through ModemManager (CSFB). The Phone app doesn't know
     which.
 
+After sleep, `omamobile-ims-resume.service` runs `omamobile-ims-resume`.
+It is wanted by `suspend.target`, `hibernate.target`, `hybrid-sleep.target`
+and `suspend-then-hibernate.target`, which are reached after resume, and not
+by `sleep.target`, which is reached before sleep. NetworkManager
+1.58.1 disconnects every bearer of the modem when it puts the modem to
+sleep, including the IMS bearer, and reconnects only its own internet
+bearer. imsd does not watch the link, so it keeps saying registered while
+the IMS interface is gone. If imsd is active and that interface is missing,
+down, or no longer has the address in `/run/imsd.env`, the helper waits up
+to 15 s for the modem to be registered, connecting or connected, checks the
+interface again, and then restarts imsd, whose `ExecStartPre` runs
+`ims-pdn-up.sh` again. Otherwise it does
+nothing, including once NetworkManager stops dropping bearers it did not
+connect. This needs ModemManager to keep the modem across suspend
+(`--test-quick-suspend-resume`); without that, ModemManager drops the modem
+and restarting imsd cannot bring the PDN back.
+
 ## The switch (not done by anything here)
 
 Only with an `omatel-agent` that has the IMS backend (omamobile/omatel#21).
@@ -48,10 +65,10 @@ and the phone wouldn't ring for them.
 
 ```
 touch /etc/omamobile/ims.enable
-systemctl enable omamobile-ims-pdn.service imsd.service
+systemctl enable omamobile-ims-pdn.service imsd.service omamobile-ims-resume.service
 ```
 
-Off: `systemctl disable --now imsd.service omamobile-ims-pdn.service` and
+Off: `systemctl disable --now imsd.service omamobile-ims-pdn.service omamobile-ims-resume.service` and
 remove the flag. Disabling leaves the `ims` bearer up until the next boot
 (or `mmcli -b <bearer> --disconnect`); the internet bearer is not touched.
 

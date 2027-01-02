@@ -1,0 +1,77 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+# After suspend, bring the IMS PDN back if it is gone. NetworkManager 1.58.1
+# disconnects every bearer of the modem when it puts the modem to sleep,
+# including the IMS bearer that ims-pdn-up.sh connected, and it reconnects
+# only its own internet bearer. imsd does not watch the link, so it keeps
+# saying registered. Restarting imsd runs ims-pdn-up.sh again and registers.
+# A no-op while imsd is inactive, and while the IMS interface still has the
+# address ims-pdn-up.sh recorded.
+#
+# The restart waits until the modem is registered, connecting or connected,
+# the same states ims-pdn-up.sh waits for, so a resume that has not brought
+# the modem back yet does not fail imsd's start and its 120 s retry.
+set -eu
+
+if ! systemctl is-active --quiet imsd.service; then
+	exit 0
+fi
+
+DEV=qmapmux0.1
+LOCAL=
+if [ -r /run/imsd.env ]; then
+	while IFS= read -r line || [ -n "$line" ]; do
+		case "$line" in
+			DEV=*) DEV=${line#DEV=} ;;
+			LOCAL=*) LOCAL=${line#LOCAL=} ;;
+		esac
+	done < /run/imsd.env
+fi
+DEV=${DEV#\"}
+DEV=${DEV%\"}
+LOCAL=${LOCAL#\"}
+LOCAL=${LOCAL%\"}
+
+ims_up() {
+	[ -d "/sys/class/net/$DEV" ] || return 1
+	if [ -n "$LOCAL" ]; then
+		addrs=$(ip -6 -o addr show dev "$DEV" up 2>/dev/null || true)
+		case "$addrs" in
+			*"inet6 $LOCAL/"*) return 0 ;;
+		esac
+		return 1
+	fi
+	ip -o link show dev "$DEV" up >/dev/null 2>&1
+}
+
+if ims_up; then
+	exit 0
+fi
+
+modem_ready() {
+	idx=$(mmcli -L 2>/dev/null | sed -n 's|.*/Modem/\([0-9][0-9]*\).*|\1|p' | head -n 1)
+	[ -n "$idx" ] || return 1
+	state=$(mmcli -m "$idx" -K 2>/dev/null | sed -n 's/^modem\.generic\.state *: *//p')
+	case "$state" in
+		registered|connecting|connected) return 0 ;;
+	esac
+	return 1
+}
+
+waited=0
+while ! modem_ready; do
+	if [ "$waited" -ge 30 ]; then
+		echo "modem not ready 15 s after resume; restarting imsd.service anyway" >&2
+		break
+	fi
+	sleep 0.5
+	waited=$((waited + 1))
+done
+
+if ims_up; then
+	exit 0
+fi
+
+echo "waited $waited half-seconds for the modem" >&2
+echo "IMS interface $DEV is down after suspend; restarting imsd.service" >&2
+systemctl --no-block restart imsd.service
