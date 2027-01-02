@@ -97,6 +97,8 @@ echo "# tests/phone-demo-notes"
 tests/phone-demo-notes
 echo "# tests/phone-demo-display"   # the screen-capture display check, against a made-up /sys
 tests/phone-demo-display
+echo "# tests/perf-compare.py"   # the speed comparison, against a made-up Hyprland and adb
+python3 tests/perf-compare.py
 echo "# tests/install-guided"   # the guided install, against stand-ins for the phone and this computer's network
 tests/install-guided
 echo "# tests/chroot-extractors"
